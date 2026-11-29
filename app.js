@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.11.0';
+const VERSION = '2.12.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -113,7 +113,7 @@ function load() {
   try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d) { const def = defaultState(); return { ...def, ...d, modes: { ...def.modes, ...d.modes }, settings: { ...def.settings, ...d.settings } }; } } catch (e) {}
   return defaultState();
 }
-const save = () => { if (!ME) return; localStorage.setItem(STORE_KEY, JSON.stringify(S)); if (typeof schedCloud === 'function') schedCloud(); };
+const save = keep => { if (!ME) return; if (!keep) S._u = Date.now(); localStorage.setItem(STORE_KEY, JSON.stringify(S)); if (typeof schedCloud === 'function') schedCloud(); if (typeof schedFb === 'function') schedFb(); };
 applyTheme();
 const applyScale = () => document.documentElement.style.setProperty('--as', S.settings.arScale || 1);
 applyScale();
@@ -1164,7 +1164,10 @@ function renderSettings() {
   const nMod = enabledModes().length, total = Object.keys(MODES).length;
   $('#settingsBox').innerHTML = `<div class="secs">
   ${sec('account', 'user', 'Compte', esc(ME ? ME.name : ''),
-    `<div class="set"><button class="btn light" data-logout>${ic('logout')} Se déconnecter</button></div>`)}
+    `<div class="set" style="padding:12px"><b>Synchronisation en ligne</b>
+     ${ME && ME.cl ? `<p class="muted" id="fbInfo" style="margin:8px 0">…</p><div class="btnrow" style="margin:0"><button class="btn gold" id="fbNow">${ic('refresh')} Synchroniser maintenant</button></div>`
+     : `<p class="muted" style="margin:8px 0">Retrouve ta progression sur un autre téléphone : crée le même prénom + code là-bas.</p><div class="btnrow" style="margin:0"><button class="btn gold" id="fbOn">Activer</button></div>`}</div>
+     <div class="set"><button class="btn light" data-logout>${ic('logout')} Se déconnecter</button></div>`)}
   ${sec('look', 'palette', 'Apparence', (THEMES[st.theme] || THEMES.emeraude).name,
     `<div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button class="theme ${st.theme === k ? 'on' : ''}" data-theme-pick="${k}"><span class="sw">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${t.name}</button>`).join('')}</div>
      <div class="set">${chk('trad', 'Traduction française', 'Hamidullah')}
@@ -1208,7 +1211,7 @@ function renderSettings() {
     `<button class="danger" data-reset>Réinitialiser le suivi (garder les sourates)</button>`)}
   </div>
   <div class="foot">Texte arabe uthmani (Hafs, Complexe du Roi Fahd) · traduction Muhammad Hamidullah (comme quran.com/fr) · audio everyayah.com<br><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--gold)">Confidentialité</a> · Version ${VERSION}</div>`;
-  offlineInfo(); cloudInfo();
+  offlineInfo(); cloudInfo(); fbInfo();
   $$('#settingsBox details').forEach(d => d.addEventListener('toggle', () => { d.open ? openSec.add(d.dataset.sec) : openSec.delete(d.dataset.sec); }));
 }
 $('#settingsBox').addEventListener('change', e => {
@@ -1223,6 +1226,8 @@ $('#settingsBox').addEventListener('change', e => {
 });
 $('#settingsBox').addEventListener('click', e => {
   if (e.target.closest('[data-logout]')) { localStorage.removeItem(SES_KEY); location.reload(); return; }
+  if (e.target.closest('#fbNow')) return fbSyncNow();
+  if (e.target.closest('#fbOn')) return fbEnable();
   if (e.target.closest('[data-export]')) return exportData();
   if (e.target.closest('[data-copycode]')) return copyCode();
   if (e.target.closest('[data-pastecode]')) return pasteCode();
@@ -1307,9 +1312,9 @@ const cloudGet = () => { try { return JSON.parse(localStorage.getItem(CLOUD_KEY)
 const cloudSet = c => c ? localStorage.setItem(CLOUD_KEY, JSON.stringify(c)) : localStorage.removeItem(CLOUD_KEY);
 const ghFetch = (path, opt, tok) => fetch(GH + path, { ...(opt || {}), headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
 const payload = () => JSON.stringify({ app: 'muraja-a', v: VERSION, date: new Date().toISOString(), data: S });
-function applyData(d) {
+function applyData(d, keep) {
   const def = defaultState(); S = { ...def, ...d, modes: { ...def.modes, ...d.modes }, settings: { ...def.settings, ...d.settings } };
-  save(); applyTheme(); applyScale(); buildPool(); renderModeBar(); if (currentCard) newCard();
+  save(keep); applyTheme(); applyScale(); buildPool(); renderModeBar(); if (currentCard) newCard();
 }
 function schedCloud() { if (!cloudGet()) return; window._cDirty = true; clearTimeout(window._cT); window._cT = setTimeout(() => cloudPush(), 20000); }
 function cloudInfo() {
@@ -1367,6 +1372,77 @@ async function cloudCheck() {
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window._cDirty) cloudPush(); });
 addEventListener('online', () => { if (window._cDirty) cloudPush(); });
+
+/* ---------- Synchro en ligne (Firebase : Auth + Firestore) ---------- */
+const FBCFG = { apiKey: 'AIzaSyCSxHPNBT0eAMaWar_n3uH2dfXDRn7SbYM', authDomain: 'murajaa-83ffc.firebaseapp.com', projectId: 'murajaa-83ffc', storageBucket: 'murajaa-83ffc.firebasestorage.app', messagingSenderId: '279097649700', appId: '1:279097649700:web:79681946f6f357758146b1' };
+const FBV = 'https://www.gstatic.com/firebasejs/11.0.2/';
+// identifiant en ligne = prénom + code (pas de vrai e-mail, pas de sécurité forte : c'est juste pour retrouver sa progression)
+function clFor(name, pin) {
+  let b = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  if (!b) b = [...name].map(c => c.codePointAt(0).toString(16)).join('').slice(0, 40);
+  return { e: b + '.' + pin + '@murajaa.app', p: 'mj-' + b + '-' + pin + '-murajaa' };
+}
+let FB = null, fbBusy = null;
+const fbSet = (st, msg) => { window._fbSt = { st, msg, t: Date.now() }; fbInfo(); };
+function fbInfo() {
+  const el = $('#fbInfo'); if (!el) return; const x = window._fbSt;
+  const last = ME && ME.fbLast ? new Date(ME.fbLast).toLocaleString('fr', { dateStyle: 'short', timeStyle: 'short' }) : null;
+  el.textContent = x && x.st === 'err' ? 'Pas de synchro pour l’instant (' + x.msg + '). Ça réessaie tout seul.' : x && x.st === 'run' ? 'Synchronisation…' : last ? 'À jour · dernière synchro : ' + last : 'Activée';
+}
+async function fbInit() {
+  if (FB) return FB;
+  const [A, Au, F] = await Promise.all([import(FBV + 'firebase-app.js'), import(FBV + 'firebase-auth.js'), import(FBV + 'firebase-firestore.js')]);
+  const app = A.initializeApp(FBCFG);
+  FB = { Au, F, auth: Au.getAuth(app), db: F.getFirestore(app) }; return FB;
+}
+async function fbUser() {
+  const f = await fbInit(); const { e, p } = ME.cl;
+  if (f.auth.currentUser && f.auth.currentUser.email === e) return f;
+  try { await f.Au.signInWithEmailAndPassword(f.auth, e, p); }
+  catch (er) {
+    if (!/user-not-found|invalid-credential|invalid-login/.test(er.code || '')) throw er;
+    await f.Au.createUserWithEmailAndPassword(f.auth, e, p);
+  }
+  return f;
+}
+const fbStamp = () => { const a = accounts(), i = a.findIndex(x => x.id === ME.id); if (i >= 0) { a[i].fbLast = ME.fbLast = Date.now(); localStorage.setItem(ACC_KEY, JSON.stringify(a)); } };
+async function fbPush() {
+  if (!ME || !ME.cl || !navigator.onLine) return false;
+  try {
+    const f = await fbUser(); if (!S._u) { S._u = Date.now(); save(true); }
+    await f.F.setDoc(f.F.doc(f.db, 'users', f.auth.currentUser.uid), { u: S._u, d: JSON.stringify(S) });
+    window._fDirty = false; fbStamp(); fbSet('ok'); return true;
+  } catch (e) { fbSet('err', e.code || e.message || e); return false; }
+}
+function schedFb() { if (!ME || !ME.cl) return; window._fDirty = true; clearTimeout(window._fT); window._fT = setTimeout(fbPush, 15000); }
+// au démarrage : on compare avec la version en ligne, la plus récente gagne
+async function fbSyncNow(manual) {
+  if (!ME || !ME.cl) return;
+  if (!navigator.onLine) { if (manual) toast('Pas de connexion'); return; }
+  if (fbBusy) return fbBusy;
+  return fbBusy = (async () => {
+    fbSet('run');
+    try {
+      const f = await fbUser(), ref = f.F.doc(f.db, 'users', f.auth.currentUser.uid), snap = await f.F.getDoc(ref);
+      const pristine = !S.total.n && !S.selected.length, loc = S._u || 0;
+      if (snap.exists()) {
+        const r = snap.data(), d = JSON.parse(r.d);
+        if (r.u > loc || (pristine && r.u)) { applyData(d, true); S._u = r.u; save(true); fbStamp(); fbSet('ok'); toast('Progression retrouvée'); renderSettings(); return; }
+        if (r.u === loc) { fbStamp(); fbSet('ok'); if (manual) toast('Déjà à jour'); return; }
+      }
+      await fbPush(); if (manual) toast('Synchronisé');
+    } catch (e) { fbSet('err', e.code || e.message || e); if (manual) toast('Échec de la synchro'); }
+    finally { fbBusy = null; }
+  })();
+}
+async function fbEnable() {
+  const pin = (prompt('Entre ton code à 4 chiffres pour activer la synchro') || '').trim(); if (!pin) return;
+  if (await hashPin(pin, ME.id) !== ME.pin) return toast('Code incorrect');
+  const a = accounts(), i = a.findIndex(x => x.id === ME.id); a[i].cl = ME.cl = clFor(ME.name, pin);
+  localStorage.setItem(ACC_KEY, JSON.stringify(a)); renderSettings(); fbSyncNow(true);
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window._fDirty) fbPush(); });
+addEventListener('online', () => { if (window._fDirty) fbPush(); });
 
 /* ---------- Lecture ---------- */
 const BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
@@ -1543,12 +1619,13 @@ function showAuth(mode, sel) {
       if (!/^\d{4}$/.test(pin)) return err('Le code doit faire 4 chiffres.');
       if (accs.some(a => a.name.toLowerCase() === name.toLowerCase())) return err('Ce prénom existe déjà.');
       const id = Date.now().toString(36);
-      accs.push({ id, name, key: accs.length ? 'coranRevision_v1_' + id : 'coranRevision_v1', pin: await hashPin(pin, id) });
+      accs.push({ id, name, key: accs.length ? 'coranRevision_v1_' + id : 'coranRevision_v1', pin: await hashPin(pin, id), cl: clFor(name, pin) });
       localStorage.setItem(ACC_KEY, JSON.stringify(accs)); localStorage.setItem(SES_KEY, id); location.reload();
     }
     if (b.dataset.aulogin) {
       const a = accs.find(x => x.id === b.dataset.aulogin), pin = $('#auPin').value.trim();
       if (!a || await hashPin(pin, a.id) !== a.pin) { $('#auPin').value = ''; return err('Code incorrect.'); }
+      if (!a.cl) { a.cl = clFor(a.name, pin); localStorage.setItem(ACC_KEY, JSON.stringify(accs)); }
       localStorage.setItem(SES_KEY, a.id); location.reload();
     }
   };
@@ -1588,6 +1665,7 @@ async function staleVersion() {
     else if (S.total.n > 50 && (!S.lastBackup || (Date.now() - new Date(S.lastBackup)) > 14 * 864e5)) toast('Pense à sauvegarder ta progression (Réglages → Sauvegarde)');
   }, 3500);
   setTimeout(cloudCheck, 5000);
+  fbSyncNow();
   if ('serviceWorker' in navigator) {
     const hadCtrl = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => {});
