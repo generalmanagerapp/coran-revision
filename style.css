@@ -405,3 +405,13 @@ h2{font-size:15px;color:var(--gold);margin:22px 2px 10px}
 .flghost{position:fixed;z-index:9999;pointer-events:none;transform:translate(-50%,-50%) scale(1.15);opacity:.9;font-size:34px}
 
 .flmask{display:inline-block;min-width:1.1em;text-align:center;color:var(--gold);border-bottom:3px solid var(--gold);margin:0 2px;font-family:var(--ar)}
+
+#auth{position:fixed;inset:0;z-index:100000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.authcard{width:100%;max-width:360px;background:var(--card);color:var(--ink);border-radius:var(--r-card);padding:26px 22px;box-shadow:var(--card-shadow);display:flex;flex-direction:column;gap:14px}
+.authcard h1{margin:0;font-size:26px;text-align:center}.authcard h1 small{color:var(--gold);font-family:var(--ar);font-size:22px;margin-left:6px}
+.authcard p{margin:0;text-align:center;font-weight:600;color:var(--muted)}
+.authcard label{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted)}
+.authcard input{font-size:20px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--opt);color:var(--ink)}
+.authcard input#auPin{letter-spacing:8px;text-align:center}
+.auerr{color:var(--red,#c0392b);min-height:18px;text-align:center;font-size:14px}
+.aulist{display:flex;flex-direction:column;gap:10px}

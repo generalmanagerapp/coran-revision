@@ -1,8 +1,12 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.10.1';
-const STORE_KEY = 'coranRevision_v1';
+const VERSION = '2.11.0';
+/* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
+const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
+const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
+const ME = accounts().find(a => a.id === localStorage.getItem(SES_KEY)) || null;
+const STORE_KEY = ME ? ME.key : 'coranRevision_v1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const rand = n => Math.floor(Math.random() * n);
@@ -77,6 +81,8 @@ function applyTheme() {
   } else if (l) l.remove();
 }
 Object.assign(ICONS, {
+  'user': '<path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />',
+  'logout': '<path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /><path d="M9 12h12l-3 -3" /><path d="M18 15l3 -3" />',
   'wifi-off': '<path d="M12 18l.01 0" /><path d="M9.172 15.172a4 4 0 0 1 5.656 0" /><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2" /><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374" /><path d="M3 3l18 18" />',
   'bell': '<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" />',
   'hash': '<path d="M5 9l14 0" /><path d="M5 15l14 0" /><path d="M11 4l-4 16" /><path d="M17 4l-4 16" />',
@@ -107,7 +113,7 @@ function load() {
   try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d) { const def = defaultState(); return { ...def, ...d, modes: { ...def.modes, ...d.modes }, settings: { ...def.settings, ...d.settings } }; } } catch (e) {}
   return defaultState();
 }
-const save = () => { localStorage.setItem(STORE_KEY, JSON.stringify(S)); if (typeof schedCloud === 'function') schedCloud(); };
+const save = () => { if (!ME) return; localStorage.setItem(STORE_KEY, JSON.stringify(S)); if (typeof schedCloud === 'function') schedCloud(); };
 applyTheme();
 const applyScale = () => document.documentElement.style.setProperty('--as', S.settings.arScale || 1);
 applyScale();
@@ -1157,6 +1163,8 @@ function renderSettings() {
   const chk = (key, label, sub, extra = '') => `<label><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" data-set="${key}" ${st[key] ? 'checked' : ''} ${extra}></label>`;
   const nMod = enabledModes().length, total = Object.keys(MODES).length;
   $('#settingsBox').innerHTML = `<div class="secs">
+  ${sec('account', 'user', 'Compte', esc(ME ? ME.name : ''),
+    `<div class="set"><button class="btn light" data-logout>${ic('logout')} Se déconnecter</button></div>`)}
   ${sec('look', 'palette', 'Apparence', (THEMES[st.theme] || THEMES.emeraude).name,
     `<div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button class="theme ${st.theme === k ? 'on' : ''}" data-theme-pick="${k}"><span class="sw">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${t.name}</button>`).join('')}</div>
      <div class="set">${chk('trad', 'Traduction française', 'Hamidullah')}
@@ -1214,6 +1222,7 @@ $('#settingsBox').addEventListener('change', e => {
   save(); applyScale(); renderModeBar(); renderSettings();
 });
 $('#settingsBox').addEventListener('click', e => {
+  if (e.target.closest('[data-logout]')) { localStorage.removeItem(SES_KEY); location.reload(); return; }
   if (e.target.closest('[data-export]')) return exportData();
   if (e.target.closest('[data-copycode]')) return copyCode();
   if (e.target.closest('[data-pastecode]')) return pasteCode();
@@ -1293,7 +1302,7 @@ function pasteCode() {
 }
 
 /* ---------- Sauvegarde automatique (GitHub Gist privé) ---------- */
-const CLOUD_KEY = 'murajaa_cloud', GH = 'https://api.github.com';
+const CLOUD_KEY = 'murajaa_cloud' + (ME && ME.key !== 'coranRevision_v1' ? '_' + ME.id : ''), GH = 'https://api.github.com';
 const cloudGet = () => { try { return JSON.parse(localStorage.getItem(CLOUD_KEY)); } catch (e) { return null; } };
 const cloudSet = c => c ? localStorage.setItem(CLOUD_KEY, JSON.stringify(c)) : localStorage.removeItem(CLOUD_KEY);
 const ghFetch = (path, opt, tok) => fetch(GH + path, { ...(opt || {}), headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
@@ -1503,6 +1512,49 @@ function showView(v) {
 }
 $$('.tabs button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
 
+
+async function hashPin(pin, id) {
+  const s = 'muraja:' + id + ':' + pin;
+  try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  catch (e) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + h; }
+}
+function showAuth(mode, sel) {
+  const accs = accounts(); mode = mode || (accs.length ? 'pick' : 'new');
+  let box = $('#auth'); if (!box) { box = document.createElement('div'); box.id = 'auth'; document.body.appendChild(box); }
+  const pinField = `<label>Code rapide (4 chiffres)<input id="auPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>`;
+  let inner;
+  if (mode === 'new') inner = `<p>${accs.length ? 'Nouveau compte' : 'Crée ton compte pour commencer'}</p>
+    <label>Prénom<input id="auName" maxlength="20" autocomplete="off"></label>${pinField}<div class="auerr" id="auErr"></div>
+    <button class="btn gold" data-aucreate>Créer mon compte</button>${accs.length ? `<button class="btn light" data-aupick>Retour</button>` : ''}`;
+  else if (mode === 'login') { const a = accs.find(x => x.id === sel); inner = `<p>Bonjour ${esc(a ? a.name : '')}</p>${pinField}<div class="auerr" id="auErr"></div>
+    <button class="btn gold" data-aulogin="${esc(sel)}">Se connecter</button><button class="btn light" data-aupick>Retour</button>`; }
+  else inner = `<p>Qui es-tu ?</p><div class="aulist">${accs.map(a => `<button class="btn light" data-auacc="${esc(a.id)}">${esc(a.name)}</button>`).join('')}</div><button class="btn gold" data-aunew>Nouveau compte</button>`;
+  box.innerHTML = `<div class="authcard"><h1>Muraja'a <small>مراجعة</small></h1>${inner}</div>`;
+  const f = $('#auName') || $('#auPin'); if (f) setTimeout(() => f.focus(), 100);
+  box.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const err = m => { $('#auErr').textContent = m; };
+    if (b.hasAttribute('data-aupick')) return showAuth('pick');
+    if (b.hasAttribute('data-aunew')) return showAuth('new');
+    if (b.dataset.auacc) return showAuth('login', b.dataset.auacc);
+    if (b.hasAttribute('data-aucreate')) {
+      const name = $('#auName').value.trim(), pin = $('#auPin').value.trim();
+      if (!name) return err('Écris ton prénom.');
+      if (!/^\d{4}$/.test(pin)) return err('Le code doit faire 4 chiffres.');
+      if (accs.some(a => a.name.toLowerCase() === name.toLowerCase())) return err('Ce prénom existe déjà.');
+      const id = Date.now().toString(36);
+      accs.push({ id, name, key: accs.length ? 'coranRevision_v1_' + id : 'coranRevision_v1', pin: await hashPin(pin, id) });
+      localStorage.setItem(ACC_KEY, JSON.stringify(accs)); localStorage.setItem(SES_KEY, id); location.reload();
+    }
+    if (b.dataset.aulogin) {
+      const a = accs.find(x => x.id === b.dataset.aulogin), pin = $('#auPin').value.trim();
+      if (!a || await hashPin(pin, a.id) !== a.pin) { $('#auPin').value = ''; return err('Code incorrect.'); }
+      localStorage.setItem(SES_KEY, a.id); location.reload();
+    }
+  };
+  box.onkeydown = e => { if (e.key === 'Enter') { const b = box.querySelector('[data-aucreate],[data-aulogin]'); if (b) b.click(); } };
+}
+
 /* ---------- Démarrage ---------- */
 // barre du bas toujours visible : on recale la page (après rechargement / rotation / barre d'adresse)
 const fixScroll = () => { scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; };
@@ -1524,6 +1576,7 @@ async function staleVersion() {
 }
 (async () => {
   if (await staleVersion()) return;
+  if (!ME) { $('#loading')?.remove(); showAuth(); return; }
   try { await loadData(); } catch (e) { $('#loading').textContent = 'Erreur de chargement des données.'; return; }
   buildPool();
   $('#loading').remove();

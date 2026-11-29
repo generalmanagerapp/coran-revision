@@ -1,7 +1,14 @@
 {
-  "version": "2.10.1",
+  "version": "2.11.0",
   "date": "2026-11-22",
   "changelog": [
+    {
+      "version": "2.11.0",
+      "date": "2026-11-29",
+      "notes": [
+        "Comptes : prénom + code rapide à la 1re ouverture, connexion permanente, déconnexion dans les réglages"
+      ]
+    },
     {
       "version": "2.10.1",
       "date": "2026-11-27",
