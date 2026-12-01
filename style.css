@@ -351,10 +351,23 @@ h2{font-size:15px;color:var(--gold);margin:22px 2px 10px}
 .rctl2 select,.sec-b input[type=time]{background:var(--bg2);color:var(--text);border:1px solid var(--line3);border-radius:8px;padding:5px 6px;font-size:13px}
 .rctl2 .btn{padding:7px 10px;font-size:12.5px}
 .ra.echoing .ar,.ra.echoing .fr{filter:blur(9px);opacity:.5}
-.nowplay{position:fixed;left:12px;right:12px;bottom:76px;z-index:20;display:flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border:var(--card-border);border-radius:14px;padding:6px 8px;box-shadow:0 6px 20px #0005}
-.nowplay[hidden]{display:none}
-.nowplay span{flex:1;text-align:center;font-size:13px}
-.nowplay button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line3);background:var(--bg2);color:var(--text);font-size:20px}
+/* lecture : lecteur + réglages en bas */
+.rdock{position:sticky;bottom:6px;z-index:20;margin-top:12px}
+.rplayer{display:flex;align-items:center;gap:6px;background:var(--card);color:var(--ink);border:var(--card-border);border-radius:18px;padding:6px 8px;box-shadow:0 6px 20px #0005}
+.rplayer>button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line3);background:var(--bg2);color:var(--text);font-size:22px;display:grid;place-items:center;padding:0;flex:none}
+.rplayer>button.rplay{width:52px;height:52px;border-radius:50%;border:0;background:var(--gold);color:var(--on-gold)}
+.rplayer>button.rplay .ic{width:24px;height:24px;margin:0}
+.rplayer>button.rset.on{background:var(--gold);color:var(--on-gold);border-color:transparent}
+.rplayer span{flex:1;min-width:0;text-align:center;font-size:13px;line-height:1.3;white-space:pre-line}
+.rsheet{position:absolute;left:0;right:0;bottom:calc(100% + 8px);background:var(--card);color:var(--ink);border:var(--card-border);border-radius:18px;padding:12px;box-shadow:0 10px 30px #0006;max-height:60dvh;overflow-y:auto}
+.rsheet[hidden]{display:none}
+.rsheet .rctl{margin-bottom:8px}
+.rsheet .rctl2{margin-bottom:0;color:var(--ink);gap:8px 10px}
+.rsheet .rctl2 select{background:var(--opt);color:var(--ink)}
+.rspd{display:flex;align-items:center;gap:6px;flex-wrap:wrap;width:100%}
+.rsheet .chip{color:var(--ink);border-color:#0004}
+.rspd .chip{min-height:36px;padding:6px 12px}
+.rspd .chip.on{background:var(--gold);border-color:var(--gold);color:var(--on-gold)}
 
 /* cases à cocher bien lisibles : vide = contour, coché = or plein + coche */
 .pk input,.set input[type=checkbox],.srow input{-webkit-appearance:none;appearance:none;border:2px solid var(--text3);border-radius:7px;background:transparent;display:grid;place-content:center;cursor:pointer}

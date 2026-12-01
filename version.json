@@ -1,7 +1,14 @@
 {
-  "version": "2.12.1",
-  "date": "2026-11-29",
+  "version": "2.13.0",
+  "date": "2026-12-01",
   "changelog": [
+    {
+      "version": "2.13.0",
+      "date": "2026-12-01",
+      "notes": [
+        "Lecture : lecteur fixe en bas (précédent, lecture, suivant), réglages d'écoute dans un panneau, vitesse 0,75× à 1,5×"
+      ]
+    },
     {
       "version": "2.12.1",
       "date": "2026-11-29",

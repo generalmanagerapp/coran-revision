@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.12.1';
+const VERSION = '2.13.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -99,7 +99,7 @@ const defaultState = () => ({
   modes: { premlettre: true, diff: true, apres: true, ordsou: true, intrus: true, erreur: true, faux: true, numero: true, trad: true, suivante: true, precedente: true, complete: true, mot: true, sourate: true, ordre: true, motamot: true, ecoute: true, recite: true, lettres: true, echo: true, efface: true },
   best: 0, goalDone: {},
   current: 'mix',
-  settings: { theme: 'emeraude', trad: true, pieges: true, level: 'normal', tajweed: true, reciter: 'Alafasy_128kbps', reciteType: 'mix', voice: true, goal: 20, opening: true, arScale: 1, cacheListen: true, remindAt: '20:00' },
+  settings: { theme: 'emeraude', trad: true, pieges: true, level: 'normal', tajweed: true, reciter: 'Alafasy_128kbps', reciteType: 'mix', voice: true, goal: 20, opening: true, arScale: 1, cacheListen: true, remindAt: '20:00', readSpeed: 1 },
   srs: {}, days: {}, surah: {}, total: { n: 0, ok: 0 },
 });
 let S = load();
@@ -347,6 +347,7 @@ function play(a, then, fromReader, nextA, skipB) {
     clearInterval(window._pt);
     player.onended = fire;
     try { player.currentTime = 0; } catch (e) {}
+    { const sp = fromReader ? (S.settings.readSpeed || 1) : 1; player.defaultPlaybackRate = sp; player.playbackRate = sp; }   // la vitesse est remise à 1 à chaque nouveau fichier : on la réapplique
     player.play().catch(() => {});
     if (then) window._pt = setInterval(() => { if (!player.paused && player.duration > 0 && player.duration - player.currentTime <= 0.15) fire(); }, 25);
     if (S.settings.cacheListen) setTimeout(() => cacheAudio(u), 1500);
@@ -1387,7 +1388,8 @@ function renderRead() {
   $('#rExtra').innerHTML = `<label>Passage <select id="rFrom">${opt(readFrom)}</select> à <select id="rTo">${opt(readTo)}</select></label>
     <button id="rLoop" class="btn light" aria-pressed="${readLoop}">${ic('repeat')} Boucle</button>
     <label>Chaque verset ×<select id="rTimes">${[1, 2, 3, 5, 10].map(v => `<option ${v === readTimes ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
-    <button id="rEcho" class="btn light" aria-pressed="${readEcho}">${ic('ear')} Écoute-répète</button>`;
+    <button id="rEcho" class="btn light" aria-pressed="${readEcho}">${ic('ear')} Écoute-répète</button>
+    <span class="rspd">Vitesse ${[0.75, 1, 1.25, 1.5].map(v => `<button class="chip${v === (S.settings.readSpeed || 1) ? ' on' : ''}" data-spd="${v}" aria-pressed="${v === (S.settings.readSpeed || 1)}">${v}×</button>`).join('')}</span>`;
   let h = `<div class="rhead"><div class="ar">${su.ar}</div><div>${esc(su.tr)} · ${esc(su.fr)}</div><small>${su.count} versets · ${su.type === 'm' ? 'mecquoise' : 'médinoise'}</small></div>`;
   if (readS !== 1 && readS !== 9) h += `<div class="ar basm">${BASMALA}</div>`;
   for (let a = 1; a <= su.count; a++) {
@@ -1400,11 +1402,11 @@ function renderRead() {
 }
 function markRead() {
   $$('#readBox .ra').forEach(el => el.classList.toggle('cur', readOn && +el.dataset.ra === readCur));
-  $('#rPlay').innerHTML = readOn ? `${ic('player-pause')} Pause` : `${ic('player-play')} Écouter`;
+  $('#rPlay').innerHTML = ic(readOn ? 'player-pause' : 'player-play'); $('#rPlay').setAttribute('aria-label', readOn ? 'Pause' : 'Écouter');
   $('#rRep').setAttribute('aria-pressed', readRep); $('#rRep').classList.toggle('gold', readRep);
   $('#rMask').setAttribute('aria-pressed', readMask); $('#rMask').classList.toggle('gold', readMask);
   [['rLoop', readLoop], ['rEcho', readEcho]].forEach(([id, v]) => { const b = $('#' + id); if (b) { b.setAttribute('aria-pressed', v); b.classList.toggle('gold', v); } });
-  const np = $('#nowPlay'); if (np) { np.hidden = !readOn; if (readOn) np.querySelector('span').textContent = `${SURAHS[readS - 1].tr} · verset ${readCur}${readEcho ? ' · à toi de répéter après l’écoute' : ''}`; }
+  const np = $('#npInfo'); if (np) np.textContent = readOn ? `${SURAHS[readS - 1].tr}\nverset ${readCur}${readEcho ? ' · à toi de répéter' : ''}` : `${SURAHS[readS - 1].tr}\nversets ${readFrom}–${readTo}`;
 }
 function readPlay(a, rep = 0) {
   if (a > readTo) { if (readLoop) { a = readFrom; rep = 0; } else { readOn = false; markRead(); return; } }
@@ -1418,7 +1420,7 @@ function readPlay(a, rep = 0) {
     if (!readOn) return;
     if (!readEcho) return step();
     if (el) el.classList.add('echoing');
-    const d = player.duration > 0 && isFinite(player.duration) ? player.duration * 1000 : 4000;
+    const d = player.duration > 0 && isFinite(player.duration) ? player.duration * 1000 / (S.settings.readSpeed || 1) : 4000;
     readT = setTimeout(() => { if (el) el.classList.remove('echoing'); step(); }, d + 900);
   }, true, readEcho ? null : nxt);
 }
@@ -1426,7 +1428,7 @@ function readStop() { if (!readOn) return; readOn = false; clearTimeout(readT); 
 $('#readSel').addEventListener('change', e => { readStop(); S.settings.readS = +e.target.value; save(); renderRead(); $('#view-read').scrollTop = 0; });
 $$('[data-rnav]').forEach(b => b.addEventListener('click', () => { const v = Math.min(114, Math.max(1, (S.settings.readS || 1) + +b.dataset.rnav)); readStop(); S.settings.readS = v; save(); renderRead(); $('#view-read').scrollTop = 0; }));
 $('#rPlay').addEventListener('click', () => { if (readOn) readStop(); else readPlay(readCur >= readFrom && readCur <= readTo ? readCur : readFrom); });
-$('#nowPlay').addEventListener('click', e => { const d = e.target.closest('[data-np]'); if (!d) return; clearTimeout(readT); readPlay(Math.max(readFrom, Math.min(readTo, readCur + +d.dataset.np))); });
+$('#rDock').addEventListener('click', e => { const d = e.target.closest('[data-np]'); if (!d) return; clearTimeout(readT); readPlay(Math.max(readFrom, Math.min(readTo, readCur + +d.dataset.np))); });
 $('#rExtra').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'rFrom') { readFrom = +t.value; if (readTo < readFrom) readTo = readFrom; }
@@ -1437,8 +1439,11 @@ $('#rExtra').addEventListener('change', e => {
 $('#rExtra').addEventListener('click', e => {
   if (e.target.closest('#rLoop')) { readLoop = !readLoop; markRead(); }
   if (e.target.closest('#rEcho')) { readEcho = !readEcho; markRead(); }
+  const sp = e.target.closest('[data-spd]');
+  if (sp) { S.settings.readSpeed = +sp.dataset.spd; save(); player.defaultPlaybackRate = player.playbackRate = S.settings.readSpeed; $$('#rExtra [data-spd]').forEach(b => { const on = b === sp; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 });
 $('#rRep').addEventListener('click', () => { readRep = !readRep; markRead(); });
+$('#rSetBtn').addEventListener('click', () => { const sh = $('#rSheet'); sh.hidden = !sh.hidden; $('#rSetBtn').setAttribute('aria-expanded', !sh.hidden); $('#rSetBtn').classList.toggle('on', !sh.hidden); });
 $('#rMask').addEventListener('click', () => { readMask = !readMask; $('#readBox').classList.toggle('masked', readMask); $$('#readBox .ra.shown').forEach(x => x.classList.remove('shown')); markRead(); });
 $('#readBox').addEventListener('click', e => {
   const el = e.target.closest('.ra'); if (!el) return;
