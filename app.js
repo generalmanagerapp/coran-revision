@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.13.0';
+const VERSION = '2.13.1';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1443,6 +1443,9 @@ $('#rExtra').addEventListener('click', e => {
   if (sp) { S.settings.readSpeed = +sp.dataset.spd; save(); player.defaultPlaybackRate = player.playbackRate = S.settings.readSpeed; $$('#rExtra [data-spd]').forEach(b => { const on = b === sp; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 });
 $('#rRep').addEventListener('click', () => { readRep = !readRep; markRead(); });
+const rdockSet = full => { const d = $('#rDock'); d.classList.toggle('full', full); $('#rExp').setAttribute('aria-expanded', full); if (!full) { $('#rSheet').hidden = true; $('#rSetBtn').classList.remove('on'); } };
+$('#rExp').addEventListener('click', () => rdockSet(!$('#rDock').classList.contains('full')));
+{ let lastY = 0; $('#view-read').addEventListener('scroll', e => { const y = e.target.scrollTop; if (y > lastY + 24 && $('#rDock').classList.contains('full')) rdockSet(false); lastY = y; }, { passive: true }); }   // en descendant, le lecteur se replie en bulle
 $('#rSetBtn').addEventListener('click', () => { const sh = $('#rSheet'); sh.hidden = !sh.hidden; $('#rSetBtn').setAttribute('aria-expanded', !sh.hidden); $('#rSetBtn').classList.toggle('on', !sh.hidden); });
 $('#rMask').addEventListener('click', () => { readMask = !readMask; $('#readBox').classList.toggle('masked', readMask); $$('#readBox .ra.shown').forEach(x => x.classList.remove('shown')); markRead(); });
 $('#readBox').addEventListener('click', e => {

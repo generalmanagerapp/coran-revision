@@ -1,7 +1,14 @@
 {
-  "version": "2.13.0",
+  "version": "2.13.1",
   "date": "2026-12-01",
   "changelog": [
+    {
+      "version": "2.13.1",
+      "date": "2026-12-01",
+      "notes": [
+        "Lecture : le lecteur est une bulle qui s'ouvre au toucher et se replie quand on descend la page"
+      ]
+    },
     {
       "version": "2.13.0",
       "date": "2026-12-01",
