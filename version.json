@@ -1,7 +1,14 @@
 {
-  "version": "2.16.0",
+  "version": "2.16.1",
   "date": "2026-12-09",
   "changelog": [
+    {
+      "version": "2.16.1",
+      "date": "2026-12-09",
+      "notes": [
+        "Parcours : « Classique » devient deux choix — Dans l'ordre (1 à 114) et À l'envers (1, puis 114 à 2)"
+      ]
+    },
     {
       "version": "2.16.0",
       "date": "2026-12-09",

@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.16.0';
+const VERSION = '2.16.1';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1170,7 +1170,7 @@ const PSTAGES = [
 ];
 let pathView = false, pathPend = null;   // pathView : on est dans l'onglet Parcours avec un parcours en cours
 const pathSeq = P => P.seq || [P.s];
-const CLASSIC = [1, ...Array.from({ length: 48 }, (_, i) => 114 - i), ...Array.from({ length: 65 }, (_, i) => i + 2)];   // Fatiha, 114→67, puis 2→66
+const ORDER = Array.from({ length: 114 }, (_, i) => i + 1), REVERSE = [1, ...Array.from({ length: 113 }, (_, i) => 114 - i)];   // 1→114 ; 1, 114→2
 const pathStage = () => PSTAGES[(S.path && S.path.st) || 0];
 const pathBlocks = P => Math.ceil(SURAHS[P.s - 1].count / P.size);
 const pathRange = P => P.st >= 4 ? [1, SURAHS[P.s - 1].count] : [P.bi * P.size + 1, Math.min(SURAHS[P.s - 1].count, (P.bi + 1) * P.size)];
@@ -1256,13 +1256,13 @@ function renderPath() {
   run.hidden = !pathOn; el.hidden = pathOn;
   if (pathOn) { el.innerHTML = ''; updatePathHead(); return; }
   const size = S.settings.pathSize || 5, pass = S.settings.pathPass || 90;
-  const kind = ['sel', 'classic', 'custom'].includes(S.settings.pathKind) ? S.settings.pathKind : 'custom';
+  const kind = pathKindOf();
   const rg = S.settings.pathRanges && S.settings.pathRanges.length ? S.settings.pathRanges : [[1, 1]];
   const opts = v => SURAHS.map(s => `<option value="${s.i}" ${s.i === v ? 'selected' : ''}>${s.i}. ${esc(s.tr)}</option>`).join('');
   const seq = pathSeqFor(kind);
   const chip = (k, l) => `<button class="chip ${kind === k ? 'on' : ''}" data-pk="${k}">${l}</button>`;
   el.innerHTML = `<b>${ic('route')} Parcours</b><p class="muted">On apprend par blocs de versets, étape après étape, jusqu'à la fin.</p>
-    <div class="pchips">${chip('sel', `Mes cochées (${S.selected.length})`)}${chip('classic', 'Classique')}${chip('custom', 'Sur mesure')}</div>
+    <div class="pchips">${chip('sel', `Mes cochées (${S.selected.length})`)}${chip('order', 'Dans l’ordre')}${chip('reverse', 'À l’envers')}${chip('custom', 'Sur mesure')}</div>
     ${kind === 'custom' ? `<div class="pranges">${rg.map((r, n) => `<div class="prange"><div class="prh"><b>${n + 1}</b> De la sourate${rg.length > 1 ? `<button class="prx" data-rdel="${n}" aria-label="Retirer">${ic('x')}</button>` : ''}</div>
       <div class="prsel"><select data-ri="${n}" data-rj="0">${opts(r[0])}</select><span>à</span><select data-ri="${n}" data-rj="1">${opts(r[1])}</select></div>
       ${r[0] > r[1] ? `<small>Dans l'ordre inverse (${r[0]} vers ${r[1]})</small>` : ''}</div>`).join('')}
@@ -1272,9 +1272,11 @@ function renderPath() {
     <label>Valider à <select id="pathPass">${[90, 95].map(v => `<option ${v === pass ? 'selected' : ''}>${v}</option>`).join('')}</select> %</label></div>
     <button class="btn gold" data-pathstart>Commencer</button>`;
 }
+const pathKindOf = () => { const k = S.settings.pathKind === 'classic' ? 'reverse' : S.settings.pathKind; return ['sel', 'order', 'reverse', 'custom'].includes(k) ? k : 'custom'; };
 function pathSeqFor(kind) {
   if (kind === 'sel') return S.selected.slice();
-  if (kind === 'classic') return CLASSIC.slice();
+  if (kind === 'order') return ORDER.slice();
+  if (kind === 'reverse') return REVERSE.slice();
   const out = [], seen = new Set();
   for (const [x, y] of (S.settings.pathRanges && S.settings.pathRanges.length ? S.settings.pathRanges : [[1, 1]])) {
     const st = x <= y ? 1 : -1;
@@ -1293,7 +1295,7 @@ function seqText(seq) {   // [1,114,113,…,67,2,3,…] -> "1, 114→67, 2→66"
 }
 function pathStart() {
   S.settings.pathSize = +$('#pathSize').value; S.settings.pathPass = +$('#pathPass').value;
-  const kind = ['sel', 'classic', 'custom'].includes(S.settings.pathKind) ? S.settings.pathKind : 'custom';
+  const kind = pathKindOf();
   const seq = pathSeqFor(kind);
   if (!seq.length) return toast('Coche d’abord des sourates (onglet Sourates)');
   S.path = { s: seq[0], seq, k: 0, size: S.settings.pathSize, bi: 0, st: 0, hist: [], active: true };
