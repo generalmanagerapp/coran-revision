@@ -1,7 +1,14 @@
 {
-  "version": "2.16.2",
+  "version": "2.16.3",
   "date": "2026-12-09",
   "changelog": [
+    {
+      "version": "2.16.3",
+      "date": "2026-12-09",
+      "notes": [
+        "Parcours : la première question vient bien de la sourate du bloc en cours (une carte de Réviser restait affichée en arrivant)"
+      ]
+    },
     {
       "version": "2.16.2",
       "date": "2026-12-09",

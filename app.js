@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.16.2';
+const VERSION = '2.16.3';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1683,7 +1683,7 @@ function mountAd(id) {
 function showView(v) {
   const wasPath = pathView; pathView = v === 'path' && pathOn;
   if (wasPath !== pathView || pathView) { deckHome(pathView); buildPool(); }
-  if (wasPath && !pathView) currentCard = null;
+  if (wasPath !== pathView) currentCard = null;   // la carte de l'autre écran (Réviser / Parcours) ne doit pas suivre
   $$('.view').forEach(x => x.classList.toggle('active', x.id === 'view-' + v));
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   if (v === 'surahs') renderSurahs();
