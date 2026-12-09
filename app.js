@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.14.2';
+const VERSION = '2.14.3';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1196,7 +1196,7 @@ function pathRecord(g) {
 function pathCelebrate(title, sub, btn, big) { pathPend = { title, sub, btn, big }; setTimeout(showCelebrate, 1100); }
 function showCelebrate() {
   const el = $('#pathWin'); if (!el || !pathPend || !pathView) return;
-  el.innerHTML = `<canvas id="pathFx"></canvas><div class="pwin"><div class="pbig">${ic('confetti')}</div><h2>${esc(pathPend.title)}</h2><p>${esc(pathPend.sub)}</p><button class="btn gold" data-pathnext>${esc(pathPend.btn)}</button></div>`;
+  el.innerHTML = `<canvas id="pathFx"></canvas><div class="pwin"><div class="pbig">${ic('trophy')}</div><h2>${esc(pathPend.title)}</h2><p>${esc(pathPend.sub)}</p><button class="btn gold" data-pathnext>${esc(pathPend.btn)}</button></div>`;
   el.hidden = false; fireworks($('#pathFx'), pathPend.big);
 }
 function pathNext() {

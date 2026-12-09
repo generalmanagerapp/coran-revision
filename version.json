@@ -1,7 +1,14 @@
 {
-  "version": "2.14.2",
+  "version": "2.14.3",
   "date": "2026-12-09",
   "changelog": [
+    {
+      "version": "2.14.3",
+      "date": "2026-12-09",
+      "notes": [
+        "Parcours : trophée à la place du cornet de confettis sur l'écran de félicitations"
+      ]
+    },
     {
       "version": "2.14.2",
       "date": "2026-12-09",
