@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.16.1';
+const VERSION = '2.16.2';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1269,7 +1269,7 @@ function renderPath() {
       <button class="btn light" data-radd>${ic('plus')} Ajouter une plage</button></div>` : ''}
     <div class="porder"><small>Ordre final · ${seq.length} sourate${seq.length > 1 ? 's' : ''}</small><div>${seq.length ? esc(seqText(seq)) : 'Coche d’abord des sourates (onglet Sourates)'}</div></div>
     <div class="pathrow"><label>Bloc <select id="pathSize">${[3, 5, 8, 10, 15].map(v => `<option ${v === size ? 'selected' : ''}>${v}</option>`).join('')}</select> versets</label>
-    <label>Valider à <select id="pathPass">${[90, 95].map(v => `<option ${v === pass ? 'selected' : ''}>${v}</option>`).join('')}</select> %</label></div>
+    <label>Valider à <select id="pathPass">${[80, 85, 90, 95, 100].map(v => `<option ${v === pass ? 'selected' : ''}>${v}</option>`).join('')}</select> %</label></div>
     <button class="btn gold" data-pathstart>Commencer</button>`;
 }
 const pathKindOf = () => { const k = S.settings.pathKind === 'classic' ? 'reverse' : S.settings.pathKind; return ['sel', 'order', 'reverse', 'custom'].includes(k) ? k : 'custom'; };

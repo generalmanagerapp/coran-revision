@@ -1,7 +1,14 @@
 {
-  "version": "2.16.1",
+  "version": "2.16.2",
   "date": "2026-12-09",
   "changelog": [
+    {
+      "version": "2.16.2",
+      "date": "2026-12-09",
+      "notes": [
+        "Parcours : le seuil de validation se choisit de 80 à 100 % (par pas de 5)"
+      ]
+    },
     {
       "version": "2.16.1",
       "date": "2026-12-09",
