@@ -1,7 +1,14 @@
 {
-  "version": "2.14.1",
+  "version": "2.14.2",
   "date": "2026-12-09",
   "changelog": [
+    {
+      "version": "2.14.2",
+      "date": "2026-12-09",
+      "notes": [
+        "Parcours : écran dédié dans l'onglet (progression, étapes, jauge vers le seuil), exercices sans quitter l'onglet, écran de félicitations avec feu d'artifice à chaque étape et bloc validés"
+      ]
+    },
     {
       "version": "2.14.1",
       "date": "2026-12-09",

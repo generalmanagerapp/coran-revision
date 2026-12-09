@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.14.1';
+const VERSION = '2.14.2';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -266,7 +266,7 @@ function toggleSpan(st, en, forceAdd) {
 }
 let POOL_IDS = new Set();
 const selPool = () => AYAS.filter(inSel);   // les versets cochés (le parcours restreint temporairement POOL)
-function buildPool() { POOL = pathOn ? pathVerses() : selPool(); POOL_IDS = new Set(POOL.map(a => a.id)); }
+function buildPool() { POOL = pathView ? pathVerses() : selPool(); POOL_IDS = new Set(POOL.map(a => a.id)); }
 const inPool = a => !!a && POOL_IDS.has(a.id);
 const rec = a => S.srs[a.s + ':' + a.a];
 
@@ -282,7 +282,6 @@ let weakMode = false;
 const isWeak = a => { const r = rec(a); return !!r && r.n > r.k && r.b <= 1; };
 const weakList = () => POOL.filter(isWeak).sort((x, y) => (rec(x).b - rec(y).b) || ((rec(y).n - rec(y).k) - (rec(x).n - rec(x).k)));
 function updateWeakBar() {
-  updatePathBar();
   const el = $('#weakBar'); if (!el) return;
   el.hidden = !weakMode;
   if (weakMode) el.innerHTML = `<span>${ic('target-arrow')} Zones faibles : ${weakList().length} versets fragiles</span><button data-weakoff>Quitter</button>`;
@@ -693,7 +692,7 @@ function newCard() {
   stopAudio();
   const deck = $('#deck');
   deck.innerHTML = '';
-  if (!S.selected.length && !pathOn) {
+  if (!S.selected.length && !pathView) {
     deck.innerHTML = `<div class="empty">Coche d’abord les sourates que tu connais.<br><button class="btn gold" data-goto="surahs">${ic('list-check')} Choisir mes sourates</button></div>`;
     $('#deckHint').textContent = ''; return;
   }
@@ -701,7 +700,7 @@ function newCard() {
   while (!q && tries++ < 12) {
     let modes = S.current === 'mix' ? enabledModes() : [S.current];
     if (chall) { modes = QUICK.filter(m => S.modes[m]); if (!modes.length) modes = QUICK; }
-    else if (pathOn) modes = pathStage().modes;
+    else if (pathView) modes = pathStage().modes;
     q = buildQuestion(pick(modes.length ? modes : ['suivante']));
   }
   if (!q) { deck.innerHTML = `<div class="empty">Pas assez de versets pour ce mode.<br>Ajoute des sourates ou change de mode.</div>`; return; }
@@ -1161,7 +1160,7 @@ function renderStats() {
 $('#statsBox').addEventListener('click', e => { if (e.target.closest('[data-weakgo]')) { weakMode = true; showView('revise'); newCard(); } });
 $('#weakBar').addEventListener('click', e => { if (e.target.closest('[data-weakoff]')) { weakMode = false; updateWeakBar(); newCard(); } });
 
-/* ---------- Parcours d'une sourate : bloc par bloc, étape par étape ---------- */
+/* ---------- Parcours d'une sourate : onglet à part, bloc par bloc, étape par étape ---------- */
 const PSTAGES = [
   { n: 'Découvrir', modes: ['ecoute', 'suivante', 'precedente'] },
   { n: 'Compléter', modes: ['complete', 'mot', 'erreur'] },
@@ -1169,38 +1168,86 @@ const PSTAGES = [
   { n: 'Réciter', modes: ['recite', 'lettres'] },
   { n: 'Sourate entière', modes: ['suivante', 'precedente', 'ordre', 'motamot', 'recite'] },
 ];
+let pathView = false, pathPend = null;   // pathView : on est dans l'onglet Parcours avec un parcours en cours
 const pathStage = () => PSTAGES[(S.path && S.path.st) || 0];
 const pathBlocks = P => Math.ceil(SURAHS[P.s - 1].count / P.size);
 const pathRange = P => P.st >= 4 ? [1, SURAHS[P.s - 1].count] : [P.bi * P.size + 1, Math.min(SURAHS[P.s - 1].count, (P.bi + 1) * P.size)];
 function pathVerses() { const P = S.path, [f, t] = pathRange(P); return AYAS.filter(a => a.s === P.s && a.a >= f && a.a <= t); }
 const pathWin = P => P.st >= 4 ? 15 : 10;
 function pathRecord(g) {
-  if (!pathOn || chall) return;
+  if (!pathView || chall) return;
   const P = S.path; P.hist.push(g === 'ok' ? 1 : g === 'mid' ? 0.5 : 0);
   const win = pathWin(P); if (P.hist.length > win) P.hist.shift();
   const pass = (S.settings.pathPass || 90) / 100;
   if (P.hist.length >= win && P.hist.reduce((x, y) => x + y, 0) / win >= pass) {
     P.hist = [];
-    if (P.st >= 4) { P.active = false; P.done = true; pathOn = false; buildPool(); toast('Sourate terminée, mashaAllah !'); }
-    else if (P.st === 3) {
-      if (P.bi + 1 >= pathBlocks(P)) { if (pathBlocks(P) === 1) { P.active = false; P.done = true; pathOn = false; toast('Sourate terminée, mashaAllah !'); } else { P.st = 4; toast('Dernière étape : toute la sourate !'); } }
-      else { P.bi++; P.st = 0; toast('Bloc validé ! Bloc suivant : versets ' + pathRange(P).join('–')); }
-      buildPool();
-    } else { P.st++; toast('Étape validée : ' + PSTAGES[P.st].n); }
+    const sn = SURAHS[P.s - 1].tr;
+    if (P.st >= 4 || (P.st === 3 && pathBlocks(P) === 1)) {
+      P.active = false; P.done = true; pathOn = false;
+      pathCelebrate('Sourate terminée !', `${sn} : tu as tout validé, mashaAllah.`, 'Terminer', true);
+    } else if (P.st === 3) {
+      if (P.bi + 1 >= pathBlocks(P)) { P.st = 4; pathCelebrate('Dernier bloc validé !', 'Dernière étape : toute la sourate.', 'Lancer l’étape finale', true); }
+      else { P.bi++; P.st = 0; buildPool(); pathCelebrate('Bloc validé !', `Bloc suivant : versets ${pathRange(P).join('–')}.`, 'Bloc suivant', true); }
+      if (P.st === 4) buildPool();
+    } else { P.st++; pathCelebrate('Étape validée !', `Prochaine étape : ${PSTAGES[P.st].n}.`, 'Étape suivante', false); }
   }
-  save(); updatePathBar();
+  save(); updatePathHead();
 }
-function updatePathBar() {
-  const el = $('#pathBar'); if (!el) return;
-  el.hidden = !pathOn;
-  if (!pathOn) return;
-  const P = S.path, [f, t] = pathRange(P), win = pathWin(P), ok = P.hist.reduce((x, y) => x + y, 0);
-  el.innerHTML = `<span><b>${esc(SURAHS[P.s - 1].tr)}</b> · ${P.st >= 4 ? 'toute la sourate' : `bloc ${P.bi + 1}/${pathBlocks(P)} (versets ${f}–${t})`} · étape ${Math.min(P.st + 1, 5)}/${P.st >= 4 ? 5 : 4} ${PSTAGES[P.st].n} · ${P.hist.length}/${win}${P.hist.length ? ` (${Math.round(100 * ok / P.hist.length)} %)` : ''}</span><button data-pathoff>Quitter</button>`;
+function pathCelebrate(title, sub, btn, big) { pathPend = { title, sub, btn, big }; setTimeout(showCelebrate, 1100); }
+function showCelebrate() {
+  const el = $('#pathWin'); if (!el || !pathPend || !pathView) return;
+  el.innerHTML = `<canvas id="pathFx"></canvas><div class="pwin"><div class="pbig">${ic('confetti')}</div><h2>${esc(pathPend.title)}</h2><p>${esc(pathPend.sub)}</p><button class="btn gold" data-pathnext>${esc(pathPend.btn)}</button></div>`;
+  el.hidden = false; fireworks($('#pathFx'), pathPend.big);
+}
+function pathNext() {
+  const el = $('#pathWin'); el.hidden = true; el.innerHTML = ''; stopFx(); pathPend = null;
+  if (S.path && S.path.active) { updatePathHead(); newCard(); } else showView('path');
+}
+let fxRaf = 0;
+function stopFx() { cancelAnimationFrame(fxRaf); fxRaf = 0; }
+function fireworks(cv, big) {
+  stopFx(); const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = r.width * dpr; cv.height = r.height * dpr; const x = cv.getContext('2d'); x.scale(dpr, dpr);
+  const W = r.width, H = r.height, cols = ['#d4a437', '#f2d27a', '#ffffff', '#4fd1a5', '#ff7a7a', '#7ab8ff'], ps = [];
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = 0, nextBurst = 0;
+  const burst = () => {
+    const cx = W * (0.15 + Math.random() * 0.7), cy = H * (0.12 + Math.random() * 0.4), col = cols[Math.floor(Math.random() * cols.length)], n = calm ? 14 : (big ? 46 : 30);
+    for (let i = 0; i < n; i++) { const an = Math.PI * 2 * i / n, sp = 1.5 + Math.random() * 2.8; ps.push({ x: cx, y: cy, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, l: 1, c: col }); }
+  };
+  (function loop() {
+    x.clearRect(0, 0, W, H); t++;
+    if (t >= nextBurst) { burst(); nextBurst = t + 22 + Math.random() * 25; }
+    for (let i = ps.length - 1; i >= 0; i--) {
+      const p = ps[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.045; p.vx *= 0.99; p.l -= 0.014;
+      if (p.l <= 0) { ps.splice(i, 1); continue; }
+      x.globalAlpha = p.l; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, 2.2, 0, 7); x.fill();
+    }
+    fxRaf = requestAnimationFrame(loop);
+  })();
+}
+function updatePathHead() {
+  const el = $('#pathHead'); if (!el || !S.path) return;
+  const P = S.path, [f, t] = pathRange(P), win = pathWin(P), pass = S.settings.pathPass || 90, nb = pathBlocks(P);
+  const ok = P.hist.reduce((x, y) => x + y, 0), pct = P.hist.length ? Math.round(100 * ok / P.hist.length) : 0;
+  const done = P.st >= 4 ? 100 : Math.round(100 * (P.bi + P.st / 4) / nb);
+  const steps = PSTAGES.slice(0, 4).map((s, i) => `<span class="pst ${P.st >= 4 || i < P.st ? 'ok' : i === P.st ? 'on' : ''}">${P.st >= 4 || i < P.st ? ic('check') : i + 1}<small>${s.n}</small></span>`).join('<i></i>');
+  el.innerHTML = `<div class="ptitle"><b>${esc(SURAHS[P.s - 1].tr)}</b><span>${P.st >= 4 ? 'Toute la sourate' : `Bloc ${P.bi + 1}/${nb} · versets ${f}–${t}`}</span></div>
+    <div class="pbar"><b style="width:${done}%"></b></div>
+    ${P.st >= 4 ? `<div class="pfinal">${ic('star')} Étape finale : ${PSTAGES[4].n}</div>` : `<div class="psteps">${steps}</div>`}
+    <div class="pscore"><div class="pgauge"><b style="width:${pct}%"></b><u style="left:${pass}%"></u></div><span>${P.hist.length}/${win} réponses · ${pct} % (objectif ${pass} %)</span></div>`;
+}
+// place la carte d'exercice dans l'onglet Parcours (ou la remet dans Réviser)
+function deckHome(inPath) {
+  const deck = $('#deck'), hint = $('#deckHint'), goal = $('#goal');
+  if (inPath) { const box = $('#pathDeckBox'); box.append(deck, hint); goal.hidden = true; }
+  else { const rv = $('#view-revise'); rv.append(deck, hint); goal.hidden = false; }
 }
 function renderPath() {
-  const el = $('#pathCard'); if (!el) return;
+  const el = $('#pathCard'), run = $('#pathRun'); if (!el) return;
+  run.hidden = !pathOn; el.hidden = pathOn;
+  if (pathOn) { el.innerHTML = ''; updatePathHead(); return; }
   const P = S.path, size = S.settings.pathSize || 5, pass = S.settings.pathPass || 90;
-  if (pathOn) { el.innerHTML = `<b>${ic('route')} Parcours en cours : ${esc(SURAHS[P.s - 1].tr)}</b><div class="btnrow"><button class="btn gold" data-pathgo>Continuer</button><button class="btn light" data-pathoff>Arrêter</button></div>`; return; }
   const sel = P && !P.done ? P.s : (S.selected[0] || 1);
   el.innerHTML = `<b>${ic('route')} Parcours d’une sourate</b><p class="muted">Pour apprendre une longue sourate : par blocs, étape après étape.</p>
     <div class="pathrow"><select id="pathS">${SURAHS.map(s => `<option value="${s.i}" ${s.i === sel ? 'selected' : ''}>${s.i}. ${esc(s.tr)}</option>`).join('')}</select>
@@ -1211,13 +1258,17 @@ function renderPath() {
 function pathStart() {
   S.settings.pathSize = +$('#pathSize').value; S.settings.pathPass = +$('#pathPass').value;
   S.path = { s: +$('#pathS').value, size: S.settings.pathSize, bi: 0, st: 0, hist: [], active: true };
-  pathOn = true; save(); buildPool(); showView('revise'); newCard();
+  pathOn = true; save(); showView('path');
 }
-function pathStop() { if (S.path) S.path.active = false; pathOn = false; save(); buildPool(); updatePathBar(); renderPath(); if ($('#view-revise').classList.contains('active')) newCard(); }
+function pathStop() {
+  if (S.path) S.path.active = false; pathOn = false; pathPend = null; stopFx();
+  const w = $('#pathWin'); if (w) { w.hidden = true; w.innerHTML = ''; }
+  save(); showView('path');
+}
 document.addEventListener('click', e => {
   if (e.target.closest('[data-pathstart]')) return pathStart();
   if (e.target.closest('[data-pathoff]')) return pathStop();
-  if (e.target.closest('[data-pathgo]')) { showView('revise'); newCard(); }
+  if (e.target.closest('[data-pathnext]')) return pathNext();
 });
 
 /* ---------- Réglages ---------- */
@@ -1577,10 +1628,13 @@ function mountAd(id) {
 
 /* ---------- Navigation ---------- */
 function showView(v) {
+  const wasPath = pathView; pathView = v === 'path' && pathOn;
+  if (wasPath !== pathView || pathView) { deckHome(pathView); buildPool(); }
+  if (wasPath && !pathView) currentCard = null;
   $$('.view').forEach(x => x.classList.toggle('active', x.id === 'view-' + v));
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   if (v === 'surahs') renderSurahs();
-  if (v === 'path') renderPath();
+  if (v === 'path') { renderPath(); if (pathView && !pathPend && (!currentCard || currentCard.out || !$('#deck .card'))) newCard(); }
   if (v === 'stats') { renderStats(); mountAd('adStats'); }
   if (v === 'settings') { renderSettings(); mountAd('adSet'); }
   if (v === 'read') renderRead();
