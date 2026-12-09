@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.15.0';
+const VERSION = '2.15.1';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1260,7 +1260,7 @@ function renderPath() {
   el.innerHTML = `<b>${ic('route')} Parcours</b><p class="muted">On apprend par blocs de versets, étape après étape, jusqu'à la fin.</p>
     <div class="pathrow"><select id="pathK">
       <option value="sel" ${kind === 'sel' ? 'selected' : ''}>Mes sourates cochées (${S.selected.length})</option>
-      <option value="classic" ${kind === 'classic' ? 'selected' : ''}>Ordre classique : Fatiha, 114 → 67, puis Baqarah…</option>
+      <option value="classic" ${kind === 'classic' ? 'selected' : ''}>Classique : 1, 114→67, 2→66</option>
       <option value="one" ${kind === 'one' ? 'selected' : ''}>Une seule sourate</option></select>
     <select id="pathS" ${kind === 'one' ? '' : 'hidden'}>${SURAHS.map(s => `<option value="${s.i}" ${s.i === sel ? 'selected' : ''}>${s.i}. ${esc(s.tr)}</option>`).join('')}</select>
     <label>Bloc <select id="pathSize">${[3, 5, 8, 10, 15].map(v => `<option ${v === size ? 'selected' : ''}>${v}</option>`).join('')}</select> versets</label>

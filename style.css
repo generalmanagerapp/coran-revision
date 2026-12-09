@@ -474,3 +474,5 @@ h2{font-size:15px;color:var(--gold);margin:22px 2px 10px}
 .pwin p{margin:0 0 18px;opacity:.9}
 .pbig svg{width:56px;height:56px;color:var(--gold)}
 #pathDeckBox{display:flex;flex-direction:column;height:max(340px,calc(100dvh - 420px))}
+#pathK,#pathS{flex:1 1 100%;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis;padding:10px}
+.pathrow select{font-size:15px}
