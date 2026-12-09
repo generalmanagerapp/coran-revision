@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.15.1';
+const VERSION = '2.16.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1255,22 +1255,46 @@ function renderPath() {
   const el = $('#pathCard'), run = $('#pathRun'); if (!el) return;
   run.hidden = !pathOn; el.hidden = pathOn;
   if (pathOn) { el.innerHTML = ''; updatePathHead(); return; }
-  const P = S.path, size = S.settings.pathSize || 5, pass = S.settings.pathPass || 90, kind = S.settings.pathKind || 'sel';
-  const sel = P && !P.done ? P.s : (S.selected[0] || 1);
+  const size = S.settings.pathSize || 5, pass = S.settings.pathPass || 90;
+  const kind = ['sel', 'classic', 'custom'].includes(S.settings.pathKind) ? S.settings.pathKind : 'custom';
+  const rg = S.settings.pathRanges && S.settings.pathRanges.length ? S.settings.pathRanges : [[1, 1]];
+  const opts = v => SURAHS.map(s => `<option value="${s.i}" ${s.i === v ? 'selected' : ''}>${s.i}. ${esc(s.tr)}</option>`).join('');
+  const seq = pathSeqFor(kind);
+  const chip = (k, l) => `<button class="chip ${kind === k ? 'on' : ''}" data-pk="${k}">${l}</button>`;
   el.innerHTML = `<b>${ic('route')} Parcours</b><p class="muted">On apprend par blocs de versets, étape après étape, jusqu'à la fin.</p>
-    <div class="pathrow"><select id="pathK">
-      <option value="sel" ${kind === 'sel' ? 'selected' : ''}>Mes sourates cochées (${S.selected.length})</option>
-      <option value="classic" ${kind === 'classic' ? 'selected' : ''}>Classique : 1, 114→67, 2→66</option>
-      <option value="one" ${kind === 'one' ? 'selected' : ''}>Une seule sourate</option></select>
-    <select id="pathS" ${kind === 'one' ? '' : 'hidden'}>${SURAHS.map(s => `<option value="${s.i}" ${s.i === sel ? 'selected' : ''}>${s.i}. ${esc(s.tr)}</option>`).join('')}</select>
-    <label>Bloc <select id="pathSize">${[3, 5, 8, 10, 15].map(v => `<option ${v === size ? 'selected' : ''}>${v}</option>`).join('')}</select> versets</label>
+    <div class="pchips">${chip('sel', `Mes cochées (${S.selected.length})`)}${chip('classic', 'Classique')}${chip('custom', 'Sur mesure')}</div>
+    ${kind === 'custom' ? `<div class="pranges">${rg.map((r, n) => `<div class="prange"><div class="prh"><b>${n + 1}</b> De la sourate${rg.length > 1 ? `<button class="prx" data-rdel="${n}" aria-label="Retirer">${ic('x')}</button>` : ''}</div>
+      <div class="prsel"><select data-ri="${n}" data-rj="0">${opts(r[0])}</select><span>à</span><select data-ri="${n}" data-rj="1">${opts(r[1])}</select></div>
+      ${r[0] > r[1] ? `<small>Dans l'ordre inverse (${r[0]} vers ${r[1]})</small>` : ''}</div>`).join('')}
+      <button class="btn light" data-radd>${ic('plus')} Ajouter une plage</button></div>` : ''}
+    <div class="porder"><small>Ordre final · ${seq.length} sourate${seq.length > 1 ? 's' : ''}</small><div>${seq.length ? esc(seqText(seq)) : 'Coche d’abord des sourates (onglet Sourates)'}</div></div>
+    <div class="pathrow"><label>Bloc <select id="pathSize">${[3, 5, 8, 10, 15].map(v => `<option ${v === size ? 'selected' : ''}>${v}</option>`).join('')}</select> versets</label>
     <label>Valider à <select id="pathPass">${[90, 95].map(v => `<option ${v === pass ? 'selected' : ''}>${v}</option>`).join('')}</select> %</label></div>
     <button class="btn gold" data-pathstart>Commencer</button>`;
 }
+function pathSeqFor(kind) {
+  if (kind === 'sel') return S.selected.slice();
+  if (kind === 'classic') return CLASSIC.slice();
+  const out = [], seen = new Set();
+  for (const [x, y] of (S.settings.pathRanges && S.settings.pathRanges.length ? S.settings.pathRanges : [[1, 1]])) {
+    const st = x <= y ? 1 : -1;
+    for (let v = x; v !== y + st; v += st) if (!seen.has(v)) { seen.add(v); out.push(v); }
+  }
+  return out;
+}
+function seqText(seq) {   // [1,114,113,…,67,2,3,…] -> "1, 114→67, 2→66"
+  const parts = []; let i = 0;
+  while (i < seq.length) {
+    let j = i; const d = seq[i + 1] - seq[i];
+    if (Math.abs(d) === 1) while (j + 1 < seq.length && seq[j + 1] - seq[j] === d) j++;
+    parts.push(j > i ? `${seq[i]}→${seq[j]}` : `${seq[i]}`); i = j + 1;
+  }
+  return parts.join(', ');
+}
 function pathStart() {
   S.settings.pathSize = +$('#pathSize').value; S.settings.pathPass = +$('#pathPass').value;
-  const kind = $('#pathK').value; S.settings.pathKind = kind;
-  const seq = kind === 'classic' ? CLASSIC.slice() : kind === 'sel' ? S.selected.slice() : [+$('#pathS').value];
+  const kind = ['sel', 'classic', 'custom'].includes(S.settings.pathKind) ? S.settings.pathKind : 'custom';
+  const seq = pathSeqFor(kind);
   if (!seq.length) return toast('Coche d’abord des sourates (onglet Sourates)');
   S.path = { s: seq[0], seq, k: 0, size: S.settings.pathSize, bi: 0, st: 0, hist: [], active: true };
   pathOn = true; save(); showView('path');
@@ -1280,8 +1304,19 @@ function pathStop() {
   const w = $('#pathWin'); if (w) { w.hidden = true; w.innerHTML = ''; }
   save(); showView('path');
 }
-document.addEventListener('change', e => { if (e.target.id === 'pathK') $('#pathS').hidden = e.target.value !== 'one'; });
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.ri !== undefined) {
+    const rg = (S.settings.pathRanges || [[1, 1]]).map(r => r.slice()); rg[+t.dataset.ri][+t.dataset.rj] = +t.value;
+    S.settings.pathRanges = rg; save(); renderPath();
+  }
+});
 document.addEventListener('click', e => {
+  const pk = e.target.closest('[data-pk]');
+  if (pk) { S.settings.pathSize = +$('#pathSize').value; S.settings.pathPass = +$('#pathPass').value; S.settings.pathKind = pk.dataset.pk; save(); return renderPath(); }
+  if (e.target.closest('[data-radd]')) { const rg = S.settings.pathRanges || [[1, 1]]; const l = rg[rg.length - 1]; S.settings.pathRanges = [...rg, [Math.min(114, Math.max(l[0], l[1]) + 1), Math.min(114, Math.max(l[0], l[1]) + 1)]]; save(); return renderPath(); }
+  const rd = e.target.closest('[data-rdel]');
+  if (rd) { S.settings.pathRanges = (S.settings.pathRanges || []).filter((_, n) => n !== +rd.dataset.rdel); save(); return renderPath(); }
   if (e.target.closest('[data-pathstart]')) return pathStart();
   if (e.target.closest('[data-pathoff]')) return pathStop();
   if (e.target.closest('[data-pathnext]')) return pathNext();

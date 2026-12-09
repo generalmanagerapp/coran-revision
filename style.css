@@ -476,3 +476,17 @@ h2{font-size:15px;color:var(--gold);margin:22px 2px 10px}
 #pathDeckBox{display:flex;flex-direction:column;height:max(340px,calc(100dvh - 420px))}
 #pathK,#pathS{flex:1 1 100%;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-overflow:ellipsis;padding:10px}
 .pathrow select{font-size:15px}
+
+.pchips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.pchips .chip{color:var(--ink);border-color:#0003}
+.pchips .chip.on{color:var(--on-gold)}
+.prange{border:1px solid #0002;border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.prh{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.85;margin-bottom:6px}
+.prx{margin-left:auto;background:none;border:0;color:var(--ink);padding:2px;display:flex}
+.prsel{display:flex;align-items:center;gap:8px}
+.prsel select{flex:1;min-width:0;width:100%;box-sizing:border-box;background:var(--opt);color:var(--ink);border:1px solid #0003;border-radius:8px;padding:8px}
+.prsel span{font-size:12px;opacity:.8}
+.prange small{display:block;margin-top:6px;font-size:12px;opacity:.75}
+.pranges .btn{width:100%;margin-bottom:10px}
+.porder{background:#0001;border-radius:10px;padding:8px 10px;margin:6px 0 10px;font-size:14px}
+.porder small{display:block;opacity:.7;font-size:12px}
