@@ -1,7 +1,14 @@
 {
-  "version": "2.13.1",
-  "date": "2026-12-01",
+  "version": "2.14.0",
+  "date": "2026-12-09",
   "changelog": [
+    {
+      "version": "2.14.0",
+      "date": "2026-12-09",
+      "notes": [
+        "Parcours d'une sourate : tu choisis une sourate, elle est découpée en blocs (5 versets par défaut), chaque bloc passe par 4 étapes, on avance à 90 % ou 95 %, puis une dernière étape sur toute la sourate"
+      ]
+    },
     {
       "version": "2.13.1",
       "date": "2026-12-01",

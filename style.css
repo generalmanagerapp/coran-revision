@@ -436,3 +436,12 @@ h2{font-size:15px;color:var(--gold);margin:22px 2px 10px}
 .authcard input#auPin{letter-spacing:8px;text-align:center}
 .auerr{color:var(--red,#c0392b);min-height:18px;text-align:center;font-size:14px}
 .aulist{display:flex;flex-direction:column;gap:10px}
+
+/* parcours d'une sourate */
+.pathcard{background:var(--card);color:var(--ink);border:var(--card-border);border-radius:var(--r-card);padding:12px 14px;margin:6px 0 10px}
+.pathcard p{margin:4px 0 8px;font-size:13px}
+.pathrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.pathrow select,.pathcard select{background:var(--opt);color:var(--ink);border:1px solid #0003;border-radius:8px;padding:6px}
+.pathrow #pathS{flex:1 1 100%}
+.pathrow label{font-size:13px}
+#pathBar b{font-weight:700}
