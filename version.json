@@ -1,7 +1,14 @@
 {
-  "version": "2.14.3",
+  "version": "2.15.0",
   "date": "2026-12-09",
   "changelog": [
+    {
+      "version": "2.15.0",
+      "date": "2026-12-09",
+      "notes": [
+        "Parcours : on peut enchaîner plusieurs sourates — tes sourates cochées (dans l'ordre, depuis le début), ou l'ordre classique (Fatiha, 114 à 67, puis Baqarah jusqu'à la 66) ; l'option une seule sourate reste disponible"
+      ]
+    },
     {
       "version": "2.14.3",
       "date": "2026-12-09",

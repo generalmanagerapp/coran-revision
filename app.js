@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.14.3';
+const VERSION = '2.15.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1169,6 +1169,8 @@ const PSTAGES = [
   { n: 'Sourate entière', modes: ['suivante', 'precedente', 'ordre', 'motamot', 'recite'] },
 ];
 let pathView = false, pathPend = null;   // pathView : on est dans l'onglet Parcours avec un parcours en cours
+const pathSeq = P => P.seq || [P.s];
+const CLASSIC = [1, ...Array.from({ length: 48 }, (_, i) => 114 - i), ...Array.from({ length: 65 }, (_, i) => i + 2)];   // Fatiha, 114→67, puis 2→66
 const pathStage = () => PSTAGES[(S.path && S.path.st) || 0];
 const pathBlocks = P => Math.ceil(SURAHS[P.s - 1].count / P.size);
 const pathRange = P => P.st >= 4 ? [1, SURAHS[P.s - 1].count] : [P.bi * P.size + 1, Math.min(SURAHS[P.s - 1].count, (P.bi + 1) * P.size)];
@@ -1183,8 +1185,14 @@ function pathRecord(g) {
     P.hist = [];
     const sn = SURAHS[P.s - 1].tr;
     if (P.st >= 4 || (P.st === 3 && pathBlocks(P) === 1)) {
-      P.active = false; P.done = true; pathOn = false;
-      pathCelebrate('Sourate terminée !', `${sn} : tu as tout validé, mashaAllah.`, 'Terminer', true);
+      const sq = pathSeq(P);
+      if ((P.k || 0) + 1 < sq.length) {
+        P.k = (P.k || 0) + 1; P.s = sq[P.k]; P.bi = 0; P.st = 0; buildPool();
+        pathCelebrate('Sourate validée !', `${sn} : terminée. Suivante : ${SURAHS[P.s - 1].tr}.`, 'Sourate suivante', true);
+      } else {
+        P.active = false; P.done = true; pathOn = false;
+        pathCelebrate('Parcours terminé !', `${sn} : tu as tout validé, mashaAllah.`, 'Terminer', true);
+      }
     } else if (P.st === 3) {
       if (P.bi + 1 >= pathBlocks(P)) { P.st = 4; pathCelebrate('Dernier bloc validé !', 'Dernière étape : toute la sourate.', 'Lancer l’étape finale', true); }
       else { P.bi++; P.st = 0; buildPool(); pathCelebrate('Bloc validé !', `Bloc suivant : versets ${pathRange(P).join('–')}.`, 'Bloc suivant', true); }
@@ -1230,9 +1238,9 @@ function updatePathHead() {
   const el = $('#pathHead'); if (!el || !S.path) return;
   const P = S.path, [f, t] = pathRange(P), win = pathWin(P), pass = S.settings.pathPass || 90, nb = pathBlocks(P);
   const ok = P.hist.reduce((x, y) => x + y, 0), pct = P.hist.length ? Math.round(100 * ok / P.hist.length) : 0;
-  const done = P.st >= 4 ? 100 : Math.round(100 * (P.bi + P.st / 4) / nb);
+  const inner = P.st >= 4 ? 1 : (P.bi + P.st / 4) / nb, sqn = pathSeq(P).length, done = Math.round(100 * ((P.k || 0) + inner) / sqn);
   const steps = PSTAGES.slice(0, 4).map((s, i) => `<span class="pst ${P.st >= 4 || i < P.st ? 'ok' : i === P.st ? 'on' : ''}">${P.st >= 4 || i < P.st ? ic('check') : i + 1}<small>${s.n}</small></span>`).join('<i></i>');
-  el.innerHTML = `<div class="ptitle"><b>${esc(SURAHS[P.s - 1].tr)}</b><span>${P.st >= 4 ? 'Toute la sourate' : `Bloc ${P.bi + 1}/${nb} · versets ${f}–${t}`}</span></div>
+  el.innerHTML = `<div class="ptitle"><b>${esc(SURAHS[P.s - 1].tr)}${pathSeq(P).length > 1 ? ` <small>(${(P.k || 0) + 1}/${pathSeq(P).length})</small>` : ''}</b><span>${P.st >= 4 ? 'Toute la sourate' : `Bloc ${P.bi + 1}/${nb} · versets ${f}–${t}`}</span></div>
     <div class="pbar"><b style="width:${done}%"></b></div>
     ${P.st >= 4 ? `<div class="pfinal">${ic('star')} Étape finale : ${PSTAGES[4].n}</div>` : `<div class="psteps">${steps}</div>`}
     <div class="pscore"><div class="pgauge"><b style="width:${pct}%"></b><u style="left:${pass}%"></u></div><span>${P.hist.length}/${win} réponses · ${pct} % (objectif ${pass} %)</span></div>`;
@@ -1247,17 +1255,24 @@ function renderPath() {
   const el = $('#pathCard'), run = $('#pathRun'); if (!el) return;
   run.hidden = !pathOn; el.hidden = pathOn;
   if (pathOn) { el.innerHTML = ''; updatePathHead(); return; }
-  const P = S.path, size = S.settings.pathSize || 5, pass = S.settings.pathPass || 90;
+  const P = S.path, size = S.settings.pathSize || 5, pass = S.settings.pathPass || 90, kind = S.settings.pathKind || 'sel';
   const sel = P && !P.done ? P.s : (S.selected[0] || 1);
-  el.innerHTML = `<b>${ic('route')} Parcours d’une sourate</b><p class="muted">Pour apprendre une longue sourate : par blocs, étape après étape.</p>
-    <div class="pathrow"><select id="pathS">${SURAHS.map(s => `<option value="${s.i}" ${s.i === sel ? 'selected' : ''}>${s.i}. ${esc(s.tr)}</option>`).join('')}</select>
+  el.innerHTML = `<b>${ic('route')} Parcours</b><p class="muted">On apprend par blocs de versets, étape après étape, jusqu'à la fin.</p>
+    <div class="pathrow"><select id="pathK">
+      <option value="sel" ${kind === 'sel' ? 'selected' : ''}>Mes sourates cochées (${S.selected.length})</option>
+      <option value="classic" ${kind === 'classic' ? 'selected' : ''}>Ordre classique : Fatiha, 114 → 67, puis Baqarah…</option>
+      <option value="one" ${kind === 'one' ? 'selected' : ''}>Une seule sourate</option></select>
+    <select id="pathS" ${kind === 'one' ? '' : 'hidden'}>${SURAHS.map(s => `<option value="${s.i}" ${s.i === sel ? 'selected' : ''}>${s.i}. ${esc(s.tr)}</option>`).join('')}</select>
     <label>Bloc <select id="pathSize">${[3, 5, 8, 10, 15].map(v => `<option ${v === size ? 'selected' : ''}>${v}</option>`).join('')}</select> versets</label>
     <label>Valider à <select id="pathPass">${[90, 95].map(v => `<option ${v === pass ? 'selected' : ''}>${v}</option>`).join('')}</select> %</label></div>
     <button class="btn gold" data-pathstart>Commencer</button>`;
 }
 function pathStart() {
   S.settings.pathSize = +$('#pathSize').value; S.settings.pathPass = +$('#pathPass').value;
-  S.path = { s: +$('#pathS').value, size: S.settings.pathSize, bi: 0, st: 0, hist: [], active: true };
+  const kind = $('#pathK').value; S.settings.pathKind = kind;
+  const seq = kind === 'classic' ? CLASSIC.slice() : kind === 'sel' ? S.selected.slice() : [+$('#pathS').value];
+  if (!seq.length) return toast('Coche d’abord des sourates (onglet Sourates)');
+  S.path = { s: seq[0], seq, k: 0, size: S.settings.pathSize, bi: 0, st: 0, hist: [], active: true };
   pathOn = true; save(); showView('path');
 }
 function pathStop() {
@@ -1265,6 +1280,7 @@ function pathStop() {
   const w = $('#pathWin'); if (w) { w.hidden = true; w.innerHTML = ''; }
   save(); showView('path');
 }
+document.addEventListener('change', e => { if (e.target.id === 'pathK') $('#pathS').hidden = e.target.value !== 'one'; });
 document.addEventListener('click', e => {
   if (e.target.closest('[data-pathstart]')) return pathStart();
   if (e.target.closest('[data-pathoff]')) return pathStop();
