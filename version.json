@@ -1,7 +1,14 @@
 {
-  "version": "2.14.0",
+  "version": "2.14.1",
   "date": "2026-12-09",
   "changelog": [
+    {
+      "version": "2.14.1",
+      "date": "2026-12-09",
+      "notes": [
+        "Barre du bas : Parcours (entre Lire et Sourates) remplace Réglages, qui passe en haut à droite"
+      ]
+    },
     {
       "version": "2.14.0",
       "date": "2026-12-09",

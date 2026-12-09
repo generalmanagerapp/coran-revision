@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.14.0';
+const VERSION = '2.14.1';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1044,7 +1044,6 @@ function surahMastery(s) {
 }
 let selTab = 's';
 function renderSurahs() {
-  renderPath();
   $$('.seg button').forEach(b => b.classList.toggle('on', b.dataset.tab === selTab));
   $('.toolbar').style.display = selTab === 's' ? '' : 'none';
   const nA = selPool().length;
@@ -1581,12 +1580,13 @@ function showView(v) {
   $$('.view').forEach(x => x.classList.toggle('active', x.id === 'view-' + v));
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
   if (v === 'surahs') renderSurahs();
+  if (v === 'path') renderPath();
   if (v === 'stats') { renderStats(); mountAd('adStats'); }
   if (v === 'settings') { renderSettings(); mountAd('adSet'); }
   if (v === 'read') renderRead();
   if (v === 'revise') { renderModeBar(); if (!currentCard || currentCard.out || currentCard.answered || !$('#deck .card')) newCard(); }
 }
-$$('.tabs button').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
+$$('.tabs button, #topSet').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
 
 
 async function hashPin(pin, id) {

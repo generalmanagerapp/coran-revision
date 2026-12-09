@@ -445,3 +445,6 @@ h2{font-size:15px;color:var(--gold);margin:22px 2px 10px}
 .pathrow #pathS{flex:1 1 100%}
 .pathrow label{font-size:13px}
 #pathBar b{font-weight:700}
+
+.topr{display:flex;align-items:center;gap:10px}
+.topset{background:none;border:0;color:inherit;padding:4px;display:flex;cursor:pointer}
