@@ -1,7 +1,14 @@
 {
-  "version": "2.17.0",
+  "version": "2.18.0",
   "date": "2026-12-11",
   "changelog": [
+    {
+      "version": "2.18.0",
+      "date": "2026-12-11",
+      "notes": [
+        "Lire : bouton micro pour trouver un verset à la voix — tu récites, l'appli ouvre la sourate et surligne le verset, avec 2 autres propositions si besoin"
+      ]
+    },
     {
       "version": "2.17.0",
       "date": "2026-12-11",

@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.17.0';
+const VERSION = '2.18.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1593,6 +1593,50 @@ function readPlay(a, rep = 0) {
   }, true, readEcho ? null : nxt);
 }
 function readStop() { if (!readOn) return; readOn = false; clearTimeout(readT); player.pause(); $$('#readBox .ra.echoing').forEach(x => x.classList.remove('echoing')); markRead(); }
+/* Lire : trouver un verset à la voix */
+function findAyas(text, n = 3) {
+  const gotW = norm(text).split(' ').filter(w => w.length >= 2), G = [...new Set(gotW.map(key).filter(Boolean))]; if (!G.length) return [];
+  const pre = [];
+  for (const x of AYAS) { const ks = new Set(x.nw.map(key)); let k = 0; for (const g of G) if (ks.has(g)) k++; if (k) pre.push([k, x]); }
+  pre.sort((p, q) => q[0] - p[0] || p[1].tk.length - q[1].tk.length);
+  const sc = (x, tk) => { const m = lcsMatch(gotW, tk).filter(Boolean).length; return m / gotW.length + 0.3 * Math.min(1, m / tk.length); };
+  const out = [];
+  for (const [, x] of pre.slice(0, 200)) {
+    out.push({ x, sc: sc(x, x.tk) });
+    const p = prev(x); if (p && gotW.length > x.tk.length) out.push({ x: p, sc: sc(p, [...p.tk, ...x.tk]) - 0.01 });   // récité à cheval sur 2 versets → on donne le premier
+  }
+  const seen = new Set();
+  return out.sort((p, q) => q.sc - p.sc).filter(r => r.sc > 0.4 && !seen.has(r.x.id) && seen.add(r.x.id)).slice(0, n).map(r => r.x);
+}
+function readGoTo(s, a) {
+  readStop(); S.settings.readS = s; save(); renderRead();
+  const el = $(`#readBox .ra[data-ra="${a}"]`);
+  if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('found'); setTimeout(() => el.classList.remove('found'), 2500); }
+}
+let vrec = null;
+$('#rVoice').addEventListener('click', () => {
+  const btn = $('#rVoice'), out = $('#rFound');
+  if (vrec) { vrec.stop(); return; }
+  if (!SR) { out.hidden = false; out.innerHTML = 'La recherche vocale ne marche pas sur ce navigateur (essaie Chrome).'; return; }
+  readStop(); player.pause();
+  vrec = new SR(); vrec.lang = 'ar-SA'; vrec.interimResults = true; vrec.continuous = !/Android/i.test(navigator.userAgent);
+  let text = ''; btn.classList.add('rec'); out.hidden = false; out.innerHTML = 'Récite le début du verset…';
+  vrec.onresult = ev => { text = cleanTranscript([...ev.results].map(r => r[0].transcript)); out.innerHTML = `<span class="ar">${esc(text)}</span>`; };
+  vrec.onerror = ev => { out.innerHTML = ev.error === 'not-allowed' ? 'Micro refusé.' : 'Erreur micro : ' + esc(ev.error); };
+  vrec.onend = () => {
+    vrec = null; btn.classList.remove('rec');
+    if (!text.trim()) { if (out.textContent.startsWith('Récite')) out.innerHTML = 'Je n’ai rien entendu. Réessaie.'; return; }
+    const res = findAyas(text);
+    if (!res.length) { out.innerHTML = 'Verset non trouvé. Réessaie en récitant un peu plus.'; return; }
+    readGoTo(res[0].s, res[0].a);
+    out.innerHTML = `<b>${esc(SURAHS[res[0].s - 1].tr)}, verset ${res[0].a}</b>` + (res.length > 1 ? `<div class="rfo">Ou : ${res.slice(1).map(x => `<button class="chip" data-go="${x.s}:${x.a}">${esc(SURAHS[x.s - 1].tr)} ${x.a}</button>`).join('')}</div>` : '') + `<button class="prx" data-fclose aria-label="Fermer">${ic('x')}</button>`;
+  };
+  try { vrec.start(); } catch (e) { vrec = null; btn.classList.remove('rec'); }
+});
+$('#rFound').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { const [s, a] = g.dataset.go.split(':').map(Number); readGoTo(s, a); }
+  if (e.target.closest('[data-fclose]')) $('#rFound').hidden = true;
+});
 $('#readSel').addEventListener('change', e => { readStop(); S.settings.readS = +e.target.value; save(); renderRead(); $('#view-read').scrollTop = 0; });
 $$('[data-rnav]').forEach(b => b.addEventListener('click', () => { const v = Math.min(114, Math.max(1, (S.settings.readS || 1) + +b.dataset.rnav)); readStop(); S.settings.readS = v; save(); renderRead(); $('#view-read').scrollTop = 0; }));
 $('#rPlay').addEventListener('click', () => { if (readOn) readStop(); else readPlay(readCur >= readFrom && readCur <= readTo ? readCur : readFrom); });
