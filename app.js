@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.16.3';
+const VERSION = '2.17.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1613,7 +1613,15 @@ $('#rExtra').addEventListener('click', e => {
 $('#rRep').addEventListener('click', () => { readRep = !readRep; markRead(); });
 const rdockSet = full => { const d = $('#rDock'); d.classList.toggle('full', full); $('#rExp').setAttribute('aria-expanded', full); if (!full) { $('#rSheet').hidden = true; $('#rSetBtn').classList.remove('on'); } };
 $('#rExp').addEventListener('click', () => rdockSet(!$('#rDock').classList.contains('full')));
-{ let lastY = 0; $('#view-read').addEventListener('scroll', e => { const y = e.target.scrollTop; if (y > lastY + 24 && $('#rDock').classList.contains('full')) rdockSet(false); lastY = y; }, { passive: true }); }   // en descendant, le lecteur se replie en bulle
+// Lire : en descendant, la barre du bas disparaît et une flèche retour apparaît en haut ; revenue en haut, la barre réapparaît
+function barsSet(show) { document.body.classList.toggle('notabs', !show); }
+{ let lastY = 0; $('#view-read').addEventListener('scroll', e => {
+  const y = e.target.scrollTop;
+  if (y > lastY + 24 && $('#rDock').classList.contains('full')) rdockSet(false);
+  if (y > lastY + 8 && y > 80) barsSet(false); else if (y < 12) barsSet(true);
+  lastY = y;
+}, { passive: true }); }
+$('#topBack').addEventListener('click', () => showView(prevView === 'read' ? 'revise' : prevView));   // en descendant, le lecteur se replie en bulle
 $('#rSetBtn').addEventListener('click', () => { const sh = $('#rSheet'); sh.hidden = !sh.hidden; $('#rSetBtn').setAttribute('aria-expanded', !sh.hidden); $('#rSetBtn').classList.toggle('on', !sh.hidden); });
 $('#rMask').addEventListener('click', () => { readMask = !readMask; $('#readBox').classList.toggle('masked', readMask); $$('#readBox .ra.shown').forEach(x => x.classList.remove('shown')); markRead(); });
 $('#readBox').addEventListener('click', e => {
@@ -1680,7 +1688,10 @@ function mountAd(id) {
 }
 
 /* ---------- Navigation ---------- */
+let curView = 'revise', prevView = 'revise';
 function showView(v) {
+  if (v !== curView) { prevView = curView; curView = v; }
+  barsSet(true);
   const wasPath = pathView; pathView = v === 'path' && pathOn;
   if (wasPath !== pathView || pathView) { deckHome(pathView); buildPool(); }
   if (wasPath !== pathView) currentCard = null;   // la carte de l'autre écran (Réviser / Parcours) ne doit pas suivre
