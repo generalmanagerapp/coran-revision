@@ -506,3 +506,7 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 .rfound .rfo{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .rfound .prx{position:absolute;top:6px;right:6px;background:none;border:0;color:var(--text);padding:4px;display:flex}
 .ra.found{background:color-mix(in srgb,var(--gold) 22%,transparent);border-radius:12px;transition:background .4s}
+
+#view-read .rbar{position:sticky;top:-4px;z-index:4;background:var(--bg);margin:0 -14px 8px;padding:6px 14px;transition:transform .25s}
+#view-read .rbar.rhide{transform:translateY(-110%)}
+#view-read .rfound{position:sticky;top:60px;z-index:3}

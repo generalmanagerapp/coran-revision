@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.18.0';
+const VERSION = '2.18.1';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1663,6 +1663,7 @@ function barsSet(show) { document.body.classList.toggle('notabs', !show); }
   const y = e.target.scrollTop;
   if (y > lastY + 24 && $('#rDock').classList.contains('full')) rdockSet(false);
   if (y > lastY + 8 && y > 80) barsSet(false); else if (y < 12) barsSet(true);
+  const rb = $('#view-read .rbar'); if (y > lastY + 4 && y > 80) rb.classList.add('rhide'); else if (y < lastY - 4 || y < 80) rb.classList.remove('rhide');   // la barre des sourates revient dès qu'on remonte
   lastY = y;
 }, { passive: true }); }
 $('#topBack').addEventListener('click', () => showView(prevView === 'read' ? 'revise' : prevView));   // en descendant, le lecteur se replie en bulle

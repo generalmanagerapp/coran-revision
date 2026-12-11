@@ -1,7 +1,14 @@
 {
-  "version": "2.18.0",
+  "version": "2.18.1",
   "date": "2026-12-11",
   "changelog": [
+    {
+      "version": "2.18.1",
+      "date": "2026-12-11",
+      "notes": [
+        "Lire : la barre des sourates (flèches, liste, micro) réapparaît en haut dès que tu remontes"
+      ]
+    },
     {
       "version": "2.18.0",
       "date": "2026-12-11",
