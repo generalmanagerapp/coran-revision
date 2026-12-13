@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.18.1';
+const VERSION = '2.19.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1560,7 +1560,11 @@ function renderRead() {
     <span class="rspd">Vitesse ${[0.75, 1, 1.25, 1.5].map(v => `<button class="chip${v === (S.settings.readSpeed || 1) ? ' on' : ''}" data-spd="${v}" aria-pressed="${v === (S.settings.readSpeed || 1)}">${v}×</button>`).join('')}</span>`;
   let h = `<div class="rhead"><div class="ar">${su.ar}</div><div>${esc(su.tr)} · ${esc(su.fr)}</div><small>${su.count} versets · ${su.type === 'm' ? 'mecquoise' : 'médinoise'}</small></div>`;
   if (readS !== 1 && readS !== 9) h += `<div class="ar basm">${BASMALA}</div>`;
-  for (let a = 1; a <= su.count; a++) {
+  if (S.settings.mushaf) {   // affichage mushaf : texte arabe continu, sans traduction
+    h += '<div class="mushaf">';
+    for (let a = 1; a <= su.count; a++) h += `<span class="ra" data-ra="${a}">${tjText(aya(readS, a).ar)} <span class="anum">﴿${arNum(a)}﴾</span></span> `;
+    h += '</div>';
+  } else for (let a = 1; a <= su.count; a++) {
     const x = aya(readS, a);
     h += `<div class="ra" data-ra="${a}"><div class="ar">${tjText(x.ar)} <span class="anum">﴿${arNum(a)}﴾</span></div>${S.settings.trad ? `<div class="fr">${a}. ${esc(x.fr)}</div>` : ''}</div>`;
   }
@@ -1666,6 +1670,9 @@ function barsSet(show) { document.body.classList.toggle('notabs', !show); }
   const rb = $('#view-read .rbar'); if (y > lastY + 4 && y > 80) rb.classList.add('rhide'); else if (y < lastY - 4 || y < 80) rb.classList.remove('rhide');   // la barre des sourates revient dès qu'on remonte
   lastY = y;
 }, { passive: true }); }
+function mushafBtn() { const b = $('#topMushaf'); b.setAttribute('aria-pressed', !!S.settings.mushaf); b.classList.toggle('on', !!S.settings.mushaf); }
+$('#topMushaf').addEventListener('click', () => { S.settings.mushaf = !S.settings.mushaf; save(); mushafBtn(); renderRead(); });
+mushafBtn();
 $('#topBack').addEventListener('click', () => showView(prevView === 'read' ? 'revise' : prevView));   // en descendant, le lecteur se replie en bulle
 $('#rSetBtn').addEventListener('click', () => { const sh = $('#rSheet'); sh.hidden = !sh.hidden; $('#rSetBtn').setAttribute('aria-expanded', !sh.hidden); $('#rSetBtn').classList.toggle('on', !sh.hidden); });
 $('#rMask').addEventListener('click', () => { readMask = !readMask; $('#readBox').classList.toggle('masked', readMask); $$('#readBox .ra.shown').forEach(x => x.classList.remove('shown')); markRead(); });
@@ -1737,6 +1744,7 @@ let curView = 'revise', prevView = 'revise';
 function showView(v) {
   if (v !== curView) { prevView = curView; curView = v; }
   barsSet(true);
+  $('#topMushaf').hidden = v !== 'read';
   const wasPath = pathView; pathView = v === 'path' && pathOn;
   if (wasPath !== pathView || pathView) { deckHome(pathView); buildPool(); }
   if (wasPath !== pathView) currentCard = null;   // la carte de l'autre écran (Réviser / Parcours) ne doit pas suivre

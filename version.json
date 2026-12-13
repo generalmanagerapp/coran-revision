@@ -1,7 +1,14 @@
 {
-  "version": "2.18.1",
-  "date": "2026-12-11",
+  "version": "2.19.0",
+  "date": "2026-12-13",
   "changelog": [
+    {
+      "version": "2.19.0",
+      "date": "2026-12-13",
+      "notes": [
+        "Lire : bouton مصحف en haut à droite pour passer en affichage mushaf (texte arabe continu, sans traduction) ou revenir verset par verset"
+      ]
+    },
     {
       "version": "2.18.1",
       "date": "2026-12-11",

@@ -510,3 +510,10 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 #view-read .rbar{position:sticky;top:-4px;z-index:4;background:var(--bg);margin:0 -14px 8px;padding:6px 14px;transition:transform .25s}
 #view-read .rbar.rhide{transform:translateY(-110%)}
 #view-read .rfound{position:sticky;top:60px;z-index:3}
+
+/* Lire : affichage mushaf */
+.topmushaf{background:none;border:1px solid var(--line3);color:inherit;border-radius:10px;padding:2px 10px;font-family:var(--ar);font-size:18px;line-height:1.6;cursor:pointer}
+.topmushaf[hidden]{display:none}
+.topmushaf.on{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
+.mushaf{direction:rtl;text-align:justify;text-align-last:center;font-family:var(--ar);font-size:calc(26px*var(--as,1));line-height:2.3;padding:4px 2px}
+.mushaf .ra{display:inline;padding:2px 0;border-radius:8px;cursor:pointer}
