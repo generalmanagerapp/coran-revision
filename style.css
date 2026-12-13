@@ -517,3 +517,13 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 .topmushaf.on{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
 .mushaf{direction:rtl;text-align:justify;text-align-last:center;font-family:var(--ar);font-size:calc(26px*var(--as,1));line-height:2.3;padding:4px 2px}
 .mushaf .ra{display:inline;padding:2px 0;border-radius:8px;cursor:pointer}
+
+/* mushaf en pages */
+.mpage{border:2px solid var(--gold);border-radius:12px;padding:5px;display:flex;flex-direction:column}
+.mpage>.rhead,.mpage>.basm{margin-left:8px;margin-right:8px}
+.mpage .mushaf{flex:1;border:1px solid color-mix(in srgb,var(--gold) 60%,transparent);border-radius:8px;padding:10px 10px;margin-top:4px;line-height:1.95;font-size:calc(22px*var(--as,1))}
+.mfoot{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:6px 10px 2px}
+.mnav{display:flex;justify-content:space-between;gap:10px;margin:10px 0 70px}
+.mnav button{flex:1;padding:10px;border-radius:12px;border:1px solid var(--line3);background:var(--bg2);color:var(--text);font-size:15px}
+.mnav button:disabled{opacity:.35}
+.mushaf.mpm{padding:10px;font-size:calc(22px*var(--as,1));line-height:1.95;box-sizing:content-box}

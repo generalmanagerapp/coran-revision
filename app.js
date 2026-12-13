@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.19.0';
+const VERSION = '2.20.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1550,7 +1550,7 @@ function renderRead() {
   if (!sel.options.length) sel.innerHTML = SURAHS.map(x => `<option value="${x.i}">${x.i}. ${esc(x.tr)} — ${x.ar}</option>`).join('');
   sel.value = readS;
   const su = SURAHS[readS - 1];
-  if (readSurahShown !== readS) { readSurahShown = readS; readFrom = 1; readTo = su.count; readCur = 0; }
+  if (readSurahShown !== readS) { readSurahShown = readS; readFrom = 1; readTo = su.count; readCur = 0; mPage = 0; }
   readTo = Math.min(readTo, su.count); readFrom = Math.min(readFrom, readTo);
   const opt = (v) => Array.from({ length: su.count }, (_, i) => `<option value="${i + 1}" ${i + 1 === v ? 'selected' : ''}>${i + 1}</option>`).join('');
   $('#rExtra').innerHTML = `<label>Passage <select id="rFrom">${opt(readFrom)}</select> à <select id="rTo">${opt(readTo)}</select></label>
@@ -1560,17 +1560,46 @@ function renderRead() {
     <span class="rspd">Vitesse ${[0.75, 1, 1.25, 1.5].map(v => `<button class="chip${v === (S.settings.readSpeed || 1) ? ' on' : ''}" data-spd="${v}" aria-pressed="${v === (S.settings.readSpeed || 1)}">${v}×</button>`).join('')}</span>`;
   let h = `<div class="rhead"><div class="ar">${su.ar}</div><div>${esc(su.tr)} · ${esc(su.fr)}</div><small>${su.count} versets · ${su.type === 'm' ? 'mecquoise' : 'médinoise'}</small></div>`;
   if (readS !== 1 && readS !== 9) h += `<div class="ar basm">${BASMALA}</div>`;
-  if (S.settings.mushaf) {   // affichage mushaf : texte arabe continu, sans traduction
-    h += '<div class="mushaf">';
-    for (let a = 1; a <= su.count; a++) h += `<span class="ra" data-ra="${a}">${tjText(aya(readS, a).ar)} <span class="anum">﴿${arNum(a)}﴾</span></span> `;
-    h += '</div>';
-  } else for (let a = 1; a <= su.count; a++) {
+  if (S.settings.mushaf) return renderMushaf(su, h);
+  else for (let a = 1; a <= su.count; a++) {
     const x = aya(readS, a);
     h += `<div class="ra" data-ra="${a}"><div class="ar">${tjText(x.ar)} <span class="anum">﴿${arNum(a)}﴾</span></div>${S.settings.trad ? `<div class="fr">${a}. ${esc(x.fr)}</div>` : ''}</div>`;
   }
   $('#readBox').innerHTML = h;
   $('#readBox').classList.toggle('masked', readMask);
   markRead();
+}
+/* Lire : affichage « page de mushaf » (pages découpées pour tenir sur l'écran, par versets entiers) */
+let mPage = 0, mPages = [];
+const mVerse = a => `<span class="ra" data-ra="${a}">${tjText(aya(readS, a).ar)}&nbsp;<span class="anum">﴿${arNum(a)}﴾</span></span> `;
+function mushafPageOf(a) { const i = mPages.findIndex(p => p.includes(a)); return i < 0 ? 0 : i; }
+function renderMushaf(su, head) {
+  const box = $('#readBox'), H = Math.max(300, innerHeight - 330), W = box.clientWidth - 28;
+  const prefix = head + (readS !== 1 && readS !== 9 ? '' : '');
+  const m = document.createElement('div'); m.className = 'mushaf mpm'; m.style.cssText = `position:absolute;visibility:hidden;width:${W - 36}px`;
+  box.appendChild(m);
+  mPages = []; let cur = []; m.innerHTML = prefix;
+  for (let a = 1; a <= su.count; a++) {
+    const sp = document.createElement('span'); sp.innerHTML = mVerse(a); m.appendChild(sp);
+    if (m.offsetHeight > H - 40 && cur.length) { mPages.push(cur); cur = []; m.innerHTML = ''; m.appendChild(sp); }
+    cur.push(a);
+  }
+  if (cur.length) mPages.push(cur);
+  m.remove();
+  mPage = Math.min(mPage, mPages.length - 1);
+  const vs = mPages[mPage] || [];
+  box.innerHTML = `<div class="mpage" style="min-height:${H}px">${mPage === 0 ? prefix : ''}<div class="mushaf">${vs.map(mVerse).join('')}</div><div class="mfoot"><span>${esc(su.tr)}</span><span>${mPage + 1} / ${mPages.length}</span></div></div>
+    <div class="mnav"><button data-mp="-1" aria-label="Page précédente" ${mPage === 0 ? 'disabled' : ''}>‹ Précédente</button><button data-mp="1" aria-label="Page suivante" ${mPage >= mPages.length - 1 ? 'disabled' : ''}>Suivante ›</button></div>`;
+  box.classList.remove('masked'); box.classList.toggle('masked', readMask);
+  markRead();
+}
+function mushafGo(p) { p = Math.max(0, Math.min(mPages.length - 1, p)); if (p === mPage) return; mPage = p; renderRead(); $('#view-read').scrollTop = 0; }
+{
+  let sx = 0, sy = 0;
+  const rb = $('#readBox');
+  rb.addEventListener('click', e => { const b = e.target.closest('[data-mp]'); if (b && !b.disabled) mushafGo(mPage + +b.dataset.mp); });
+  rb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  rb.addEventListener('touchend', e => { if (!S.settings.mushaf) return; const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) mushafGo(mPage + (dx < 0 ? 1 : -1)); }, { passive: true });
 }
 function markRead() {
   $$('#readBox .ra').forEach(el => el.classList.toggle('cur', readOn && +el.dataset.ra === readCur));
@@ -1585,6 +1614,7 @@ function readPlay(a, rep = 0) {
   if (a < readFrom) a = readFrom;
   readCur = a; readOn = true; markRead();
   $$('#readBox .ra.echoing').forEach(x => x.classList.remove('echoing'));
+  if (S.settings.mushaf && !mPages[mPage].includes(a)) { mPage = mushafPageOf(a); renderRead(); }
   const el = $(`#readBox .ra[data-ra="${a}"]`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   const step = () => { readT = null; if (!readOn) return; if (readRep) return readPlay(a, 0); if (rep + 1 < readTimes) return readPlay(a, rep + 1); readPlay(a + 1); };
   const nxt = (readRep || rep + 1 < readTimes) ? aya(readS, a) : (a + 1 <= readTo ? aya(readS, a + 1) : (readLoop ? aya(readS, readFrom) : null));
@@ -1614,6 +1644,7 @@ function findAyas(text, n = 3) {
 }
 function readGoTo(s, a) {
   readStop(); S.settings.readS = s; save(); renderRead();
+  if (S.settings.mushaf && mPages.length && !mPages[mPage].includes(a)) { mPage = mushafPageOf(a); renderRead(); }
   const el = $(`#readBox .ra[data-ra="${a}"]`);
   if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('found'); setTimeout(() => el.classList.remove('found'), 2500); }
 }

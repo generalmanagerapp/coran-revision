@@ -1,7 +1,14 @@
 {
-  "version": "2.19.0",
+  "version": "2.20.0",
   "date": "2026-12-13",
   "changelog": [
+    {
+      "version": "2.20.0",
+      "date": "2026-12-13",
+      "notes": [
+        "Lire, mode مصحف : le texte est découpé en pages encadrées (une page tient sur l'écran, sans défiler) ; tu changes de page avec les boutons ou en glissant ; la lecture audio et la recherche vocale tournent les pages toutes seules"
+      ]
+    },
     {
       "version": "2.19.0",
       "date": "2026-12-13",
