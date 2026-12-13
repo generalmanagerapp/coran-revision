@@ -1,7 +1,14 @@
 {
-  "version": "2.20.0",
+  "version": "2.20.1",
   "date": "2026-12-13",
   "changelog": [
+    {
+      "version": "2.20.1",
+      "date": "2026-12-13",
+      "notes": [
+        "Lire : retour à l'affichage mushaf d'avant (texte continu, sans pages)"
+      ]
+    },
     {
       "version": "2.20.0",
       "date": "2026-12-13",
