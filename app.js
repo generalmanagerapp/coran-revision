@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.20.1';
+const VERSION = '2.21.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1561,8 +1561,10 @@ function renderRead() {
   let h = `<div class="rhead"><div class="ar">${su.ar}</div><div>${esc(su.tr)} · ${esc(su.fr)}</div><small>${su.count} versets · ${su.type === 'm' ? 'mecquoise' : 'médinoise'}</small></div>`;
   if (readS !== 1 && readS !== 9) h += `<div class="ar basm">${BASMALA}</div>`;
   if (S.settings.mushaf) {   // affichage mushaf : texte arabe continu, sans traduction
-    h += '<div class="mushaf">';
-    for (let a = 1; a <= su.count; a++) h += `<span class="ra" data-ra="${a}">${tjText(aya(readS, a).ar)} <span class="anum">﴿${arNum(a)}﴾</span></span> `;
+    h += '<div class="mushaf tart">';
+    for (let a = 1; a <= su.count; a++) h += true
+      ? `<span class="ra" data-ra="${a}">${tjText(aya(readS, a).ar)}&nbsp;<span class="mn">${arNum(a)}</span></span> `
+      : `<span class="ra" data-ra="${a}">${tjText(aya(readS, a).ar)} <span class="anum">﴿${arNum(a)}﴾</span></span> `;
     h += '</div>';
   } else for (let a = 1; a <= su.count; a++) {
     const x = aya(readS, a);

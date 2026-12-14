@@ -517,3 +517,7 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 .topmushaf.on{background:var(--gold);color:var(--on-gold);border-color:var(--gold)}
 .mushaf{direction:rtl;text-align:justify;text-align-last:center;font-family:var(--ar);font-size:calc(26px*var(--as,1));line-height:2.3;padding:4px 2px}
 .mushaf .ra{display:inline;padding:2px 0;border-radius:8px;cursor:pointer}
+
+/* Lire : style Tarteel (aperçu) */
+.mushaf.tart{margin:0 -14px;padding:2px 8px;text-align:justify;text-align-last:right;font-size:calc(23px*var(--as,1));line-height:1.75}
+.mushaf.tart .mn{display:inline-block;min-width:1.3em;height:1.3em;line-height:1.3em;border:1.5px solid var(--gold);border-radius:50%;font-size:.55em;text-align:center;color:var(--gold);vertical-align:.25em;margin:0 2px;font-family:system-ui,sans-serif}

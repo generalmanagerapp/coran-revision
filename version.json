@@ -1,7 +1,14 @@
 {
-  "version": "2.20.1",
-  "date": "2026-12-13",
+  "version": "2.21.0",
+  "date": "2026-12-14",
   "changelog": [
+    {
+      "version": "2.21.0",
+      "date": "2026-12-14",
+      "notes": [
+        "Lire, mode مصحف : style Tarteel (texte bord à bord, lignes justifiées, numéros de versets dans des cercles dorés), qui suit le thème choisi"
+      ]
+    },
     {
       "version": "2.20.1",
       "date": "2026-12-13",
