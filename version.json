@@ -1,7 +1,14 @@
 {
-  "version": "2.22.1",
+  "version": "2.23.0",
   "date": "2026-12-14",
   "changelog": [
+    {
+      "version": "2.23.0",
+      "date": "2026-12-14",
+      "notes": [
+        "Lire, mode مصحف : page par page, sans défilement (glisse ou flèches). Toutes les lignes sont justifiées, la sourate suivante enchaîne avec son bandeau et sa basmala, la lecture audio tourne les pages toute seule"
+      ]
+    },
     {
       "version": "2.22.1",
       "date": "2026-12-14",

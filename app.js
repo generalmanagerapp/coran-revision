@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.22.1';
+const VERSION = '2.23.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1558,15 +1558,11 @@ function renderRead() {
     <label>Chaque verset ×<select id="rTimes">${[1, 2, 3, 5, 10].map(v => `<option ${v === readTimes ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <button id="rEcho" class="btn light" aria-pressed="${readEcho}">${ic('ear')} Écoute-répète</button>
     <span class="rspd">Vitesse ${[0.75, 1, 1.25, 1.5].map(v => `<button class="chip${v === (S.settings.readSpeed || 1) ? ' on' : ''}" data-spd="${v}" aria-pressed="${v === (S.settings.readSpeed || 1)}">${v}×</button>`).join('')}</span>`;
+  if (S.settings.mushaf) { renderMushaf(); markRead(); return; }   // mode مصحف : page par page
+  $('#view-read').classList.remove('paged', 'showbar'); { const bx = $('#readBox'); bx.className = ''; bx.style.height = ''; }
   let h = `<div class="rhead"><div class="ar">${su.ar}</div><div>${esc(su.tr)} · ${esc(su.fr)}</div><small>${su.count} versets · ${su.type === 'm' ? 'mecquoise' : 'médinoise'}</small></div>`;
   if (readS !== 1 && readS !== 9) h += `<div class="ar basm">${BASMALA}</div>`;
-  if (S.settings.mushaf) {   // affichage mushaf : texte arabe continu, sans traduction
-    h += '<div class="mushaf tart">';
-    for (let a = 1; a <= su.count; a++) h += true
-      ? `<span class="ra" data-ra="${a}">${tjText(aya(readS, a).ar)}&nbsp;<span class="anum">﴿${arNum(a)}﴾</span></span> `
-      : `<span class="ra" data-ra="${a}">${tjText(aya(readS, a).ar)} <span class="anum">﴿${arNum(a)}﴾</span></span> `;
-    h += '</div>';
-  } else for (let a = 1; a <= su.count; a++) {
+  for (let a = 1; a <= su.count; a++) {
     const x = aya(readS, a);
     h += `<div class="ra" data-ra="${a}"><div class="ar">${tjText(x.ar)} <span class="anum">﴿${arNum(a)}﴾</span></div>${S.settings.trad ? `<div class="fr">${a}. ${esc(x.fr)}</div>` : ''}</div>`;
   }
@@ -1574,8 +1570,93 @@ function renderRead() {
   $('#readBox').classList.toggle('masked', readMask);
   markRead();
 }
+
+/* ---------- Lire : mushaf page par page (style Tarteel) ---------- */
+const MU = { rows: null, key: '', per: 1, pos: 0, first: new Map(), jump: null, fontOk: false, wc: new Map() };
+function tjWords(text) {
+  const words = text.split(' '), sp = (S.settings.tajweed && TJ.get(text)) || [];
+  let off = 0; const out = [];
+  for (const w of words) {
+    const ws = off, we = off + w.length; off = we + 1;
+    let h = '', p = ws;
+    for (let i = 0; i < sp.length; i += 3) { const a = Math.max(sp[i], ws), b = Math.min(sp[i + 1], we); if (a >= b || a < p) continue; h += text.slice(p, a) + `<span class="tj-${sp[i + 2]}">${text.slice(a, b)}</span>`; p = b; }
+    out.push({ t: w, h: h + text.slice(p, we) });
+  }
+  return out;
+}
+function mushafBuild(W, fpx, fam) {
+  const cx = (MU.cv || (MU.cv = document.createElement('canvas'))).getContext('2d');
+  MU.wc.clear();
+  const wd = (t, k) => { const id = k + t; let v = MU.wc.get(id); if (v == null) { cx.font = `${k ? fpx * 1.1 : fpx}px ${fam}`; v = cx.measureText(t).width; MU.wc.set(id, v); } return v; };
+  const sp = wd(' ', 0), rows = [], first = new Map();
+  for (let s = 1; s <= 114; s++) {
+    first.set(s * 1000, rows.length); rows.push({ k: 'ban', s });
+    if (s !== 1 && s !== 9) rows.push({ k: 'bsm', s });
+    let line = [], sum = 0;
+    const flush = end => { if (line.length) { rows.push({ k: 'ln', s, t: line, end }); line = []; sum = 0; } };
+    for (let a = 1; a <= SURAHS[s - 1].count; a++) {
+      const ws = tjWords(aya(s, a).ar), n = `﴿${arNum(a)}﴾`;
+      const last = ws[ws.length - 1];
+      const toks = ws.map((w, i) => i < ws.length - 1 ? { h: w.h, w: wd(w.t, 0), s, a, f: i === 0 } : { h: `${w.h}&nbsp;<span class="anum">${n}</span>`, w: wd(w.t, 0) + sp + wd(n, 1), s, a, f: i === 0 });
+      toks.forEach(tk => {
+        const add = line.length ? sum + sp + tk.w : tk.w;
+        if (add > W && line.length) flush(false);
+        if (tk.f) first.set(s * 1000 + a, rows.length);
+        sum = line.length ? sum + sp + tk.w : tk.w; line.push(tk);
+      });
+    }
+    flush(true);
+  }
+  MU.rows = rows; MU.first = first;
+}
+function renderMushaf() {
+  const box = $('#readBox'), view = $('#view-read');
+  view.classList.add('paged'); box.className = 'mushaf pg'; box.style.height = '';
+  const cs = getComputedStyle(box), fpx = parseFloat(cs.fontSize), fam = cs.fontFamily;
+  if (!MU.fontOk) { box.innerHTML = ''; document.fonts.load(`${fpx}px ${fam}`).then(() => { MU.fontOk = true; if (S.settings.mushaf) renderRead(); }, () => { MU.fontOk = true; }); return; }
+  const lh = Math.round(fpx * 1.95), top = box.getBoundingClientRect().top - view.getBoundingClientRect().top;
+  const H = view.clientHeight - top - 100;
+  MU.per = Math.max(3, Math.floor(H / lh));
+  const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6, key = [W, fpx, S.settings.tajweed ? 1 : 0].join();
+  if (key !== MU.key || !MU.rows) { mushafBuild(W, fpx, fam); MU.key = key; if (!MU.jump) MU.jump = [readS, 0]; }
+  box.style.height = MU.per * lh + 'px'; box.style.setProperty('--mlh', lh + 'px');
+  if (MU.jump) { const [s, a] = MU.jump; MU.jump = null; MU.pos = MU.first.get(s * 1000 + a) ?? MU.first.get(s * 1000) ?? 0; }
+  MU.pos = Math.max(0, Math.min(MU.rows.length - 1, MU.pos));
+  mushafShow();
+}
+function mrowHtml(r) {
+  if (r.k === 'ban') return `<div class="mrow ban"><i></i><span>سُورَةُ ${SURAHS[r.s - 1].ar}</span><i></i></div>`;
+  if (r.k === 'bsm') return `<div class="mrow bsm">${BASMALA.split(' ').map(w => `<span>${w}</span>`).join('')}</div>`;
+  return `<div class="mrow ln${r.end ? ' end' : ''}">${r.t.map(t => `<span class="mw" data-s="${t.s}" data-a="${t.a}">${t.h}</span>`).join('')}</div>`;
+}
+function mushafShow() {
+  const rows = MU.rows, end = Math.min(rows.length, MU.pos + MU.per);
+  let h = ''; for (let i = MU.pos; i < end; i++) h += mrowHtml(rows[i]);
+  const box = $('#readBox'); box.innerHTML = h; box.classList.toggle('masked', readMask);
+  const top = rows[MU.pos], tk = top.k === 'ln' ? top.t[0] : { s: top.s, a: 1 };
+  if (!readOn) { S.settings.readS = top.s; const sel = $('#readSel'); if (sel.value != top.s) sel.value = top.s; }
+  const info = $('#mInfo'), su = SURAHS[top.s - 1];
+  $('#mTitle').textContent = `${su.tr} · Juz ${juzOf(tk.s, tk.a)} · ${Math.floor(MU.pos / MU.per) + 1}/${Math.ceil(rows.length / MU.per)}`;
+  markRead();
+}
+function mushafTurn(d) { const p = Math.max(0, Math.min(MU.rows.length - 1, MU.pos + d * MU.per)); if (p === MU.pos) return; MU.pos = p; mushafShow(); save(); }
+function mushafFollow(s, a) {
+  if (!MU.rows) return; const r = MU.first.get(s * 1000 + a); if (r == null) return;
+  if (r < MU.pos || r >= MU.pos + MU.per) { MU.pos = r; mushafShow(); }
+}
+function mushafStart() {   // premier verset qui commence sur la page affichée
+  for (let i = MU.pos; i < Math.min(MU.rows.length, MU.pos + MU.per); i++) { const r = MU.rows[i]; if (r.k === 'ln') { const t = r.t.find(x => x.f); if (t) return [t.s, t.a]; } }
+  const r = MU.rows[MU.pos]; return [r.s, 1];
+}
+{ let x0 = null, y0 = 0;
+  $('#readBox').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  $('#readBox').addEventListener('touchend', e => { if (x0 == null || !S.settings.mushaf) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) mushafTurn(dx < 0 ? 1 : -1); }, { passive: true });
+  $('#mInfo').addEventListener('click', e => { const b = e.target.closest('[data-mp]'); if (b) return mushafTurn(+b.dataset.mp); if (e.target.closest('#mTitle')) $('#view-read').classList.toggle('showbar'); });
+  let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.settings.mushaf && curView === 'read') { MU.key = ''; MU.jump = MU.rows ? [MU.rows[MU.pos].s, 0] : null; renderRead(); } }, 250); });
+}
 function markRead() {
   $$('#readBox .ra').forEach(el => el.classList.toggle('cur', readOn && +el.dataset.ra === readCur));
+  $$('#readBox .mw').forEach(el => el.classList.toggle('cur', readOn && +el.dataset.a === readCur && +el.dataset.s === readS));
   $('#rPlay').innerHTML = ic(readOn ? 'player-pause' : 'player-play'); $('#rPlay').setAttribute('aria-label', readOn ? 'Pause' : 'Écouter');
   $('#rRep').setAttribute('aria-pressed', readRep); $('#rRep').classList.toggle('gold', readRep);
   $('#rMask').setAttribute('aria-pressed', readMask); $('#rMask').classList.toggle('gold', readMask);
@@ -1588,6 +1669,7 @@ function readPlay(a, rep = 0) {
   readCur = a; readOn = true; markRead();
   $$('#readBox .ra.echoing').forEach(x => x.classList.remove('echoing'));
   const el = $(`#readBox .ra[data-ra="${a}"]`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (S.settings.mushaf) mushafFollow(readS, a);
   const step = () => { readT = null; if (!readOn) return; if (readRep) return readPlay(a, 0); if (rep + 1 < readTimes) return readPlay(a, rep + 1); readPlay(a + 1); };
   const nxt = (readRep || rep + 1 < readTimes) ? aya(readS, a) : (a + 1 <= readTo ? aya(readS, a + 1) : (readLoop ? aya(readS, readFrom) : null));
   play(aya(readS, a), () => {
@@ -1615,9 +1697,10 @@ function findAyas(text, n = 3) {
   return out.sort((p, q) => q.sc - p.sc).filter(r => r.sc > 0.4 && !seen.has(r.x.id) && seen.add(r.x.id)).slice(0, n).map(r => r.x);
 }
 function readGoTo(s, a) {
-  readStop(); S.settings.readS = s; save(); renderRead();
+  readStop(); S.settings.readS = s; save(); if (S.settings.mushaf) MU.jump = [s, a]; renderRead();
   const el = $(`#readBox .ra[data-ra="${a}"]`);
   if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('found'); setTimeout(() => el.classList.remove('found'), 2500); }
+  $$(`#readBox .mw[data-s="${s}"][data-a="${a}"]`).forEach(w => { w.classList.add('found'); setTimeout(() => w.classList.remove('found'), 2500); });
 }
 let vrec = null;
 $('#rVoice').addEventListener('click', () => {
@@ -1643,9 +1726,9 @@ $('#rFound').addEventListener('click', e => {
   const g = e.target.closest('[data-go]'); if (g) { const [s, a] = g.dataset.go.split(':').map(Number); readGoTo(s, a); }
   if (e.target.closest('[data-fclose]')) $('#rFound').hidden = true;
 });
-$('#readSel').addEventListener('change', e => { readStop(); S.settings.readS = +e.target.value; save(); renderRead(); $('#view-read').scrollTop = 0; });
-$$('[data-rnav]').forEach(b => b.addEventListener('click', () => { const v = Math.min(114, Math.max(1, (S.settings.readS || 1) + +b.dataset.rnav)); readStop(); S.settings.readS = v; save(); renderRead(); $('#view-read').scrollTop = 0; }));
-$('#rPlay').addEventListener('click', () => { if (readOn) readStop(); else readPlay(readCur >= readFrom && readCur <= readTo ? readCur : readFrom); });
+$('#readSel').addEventListener('change', e => { readStop(); S.settings.readS = +e.target.value; save(); if (S.settings.mushaf) MU.jump = [S.settings.readS, 0]; renderRead(); $('#view-read').scrollTop = 0; });
+$$('[data-rnav]').forEach(b => b.addEventListener('click', () => { const v = Math.min(114, Math.max(1, (S.settings.readS || 1) + +b.dataset.rnav)); readStop(); S.settings.readS = v; save(); if (S.settings.mushaf) MU.jump = [v, 0]; renderRead(); $('#view-read').scrollTop = 0; }));
+$('#rPlay').addEventListener('click', () => { if (S.settings.mushaf && !readOn && MU.rows) { const [ps, pa] = mushafStart(); if (ps !== readS) { S.settings.readS = ps; save(); renderRead(); } readFrom = pa; readPlay(pa); return; } if (readOn) readStop(); else readPlay(readCur >= readFrom && readCur <= readTo ? readCur : readFrom); });
 $('#rDock').addEventListener('click', e => { const d = e.target.closest('[data-np]'); if (!d) return; clearTimeout(readT); readPlay(Math.max(readFrom, Math.min(readTo, readCur + +d.dataset.np))); });
 $('#rExtra').addEventListener('change', e => {
   const t = e.target;
@@ -1674,7 +1757,7 @@ function barsSet(show) { document.body.classList.toggle('notabs', !show || (curV
   lastY = y;
 }, { passive: true }); }
 function mushafBtn() { const b = $('#topMushaf'); b.setAttribute('aria-pressed', !!S.settings.mushaf); b.classList.toggle('on', !!S.settings.mushaf); }
-$('#topMushaf').addEventListener('click', () => { S.settings.mushaf = !S.settings.mushaf; save(); mushafBtn(); barsSet(true); renderRead(); });
+$('#topMushaf').addEventListener('click', () => { S.settings.mushaf = !S.settings.mushaf; save(); mushafBtn(); barsSet(true); if (S.settings.mushaf) MU.jump = [S.settings.readS || 1, 0]; renderRead(); });
 mushafBtn();
 $('#topBack').addEventListener('click', () => showView(prevView === 'read' ? 'revise' : prevView));   // en descendant, le lecteur se replie en bulle
 $('#rSetBtn').addEventListener('click', () => { const sh = $('#rSheet'); sh.hidden = !sh.hidden; $('#rSetBtn').setAttribute('aria-expanded', !sh.hidden); $('#rSetBtn').classList.toggle('on', !sh.hidden); });
