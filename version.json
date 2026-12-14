@@ -1,7 +1,14 @@
 {
-  "version": "2.21.1",
+  "version": "2.21.2",
   "date": "2026-12-14",
   "changelog": [
+    {
+      "version": "2.21.2",
+      "date": "2026-12-14",
+      "notes": [
+        "Lire, mode مصحف : numéros de versets bien centrés dans leurs cercles"
+      ]
+    },
     {
       "version": "2.21.1",
       "date": "2026-12-14",
