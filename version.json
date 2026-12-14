@@ -1,7 +1,14 @@
 {
-  "version": "2.22.0",
+  "version": "2.22.1",
   "date": "2026-12-14",
   "changelog": [
+    {
+      "version": "2.22.1",
+      "date": "2026-12-14",
+      "notes": [
+        "Lire, mode مصحف : les numéros de versets reprennent le même ornement que le mode verset par verset"
+      ]
+    },
     {
       "version": "2.22.0",
       "date": "2026-12-14",
