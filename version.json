@@ -1,7 +1,14 @@
 {
-  "version": "2.21.0",
+  "version": "2.21.1",
   "date": "2026-12-14",
   "changelog": [
+    {
+      "version": "2.21.1",
+      "date": "2026-12-14",
+      "notes": [
+        "Lire, mode مصحف : plein écran (la barre du bas est masquée)"
+      ]
+    },
     {
       "version": "2.21.0",
       "date": "2026-12-14",

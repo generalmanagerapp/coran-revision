@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.21.0';
+const VERSION = '2.21.1';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1661,10 +1661,11 @@ $('#rExtra').addEventListener('click', e => {
   if (sp) { S.settings.readSpeed = +sp.dataset.spd; save(); player.defaultPlaybackRate = player.playbackRate = S.settings.readSpeed; $$('#rExtra [data-spd]').forEach(b => { const on = b === sp; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
 });
 $('#rRep').addEventListener('click', () => { readRep = !readRep; markRead(); });
+let curView = 'revise', prevView = 'revise';
 const rdockSet = full => { const d = $('#rDock'); d.classList.toggle('full', full); $('#rExp').setAttribute('aria-expanded', full); if (!full) { $('#rSheet').hidden = true; $('#rSetBtn').classList.remove('on'); } };
 $('#rExp').addEventListener('click', () => rdockSet(!$('#rDock').classList.contains('full')));
 // Lire : en descendant, la barre du bas disparaît et une flèche retour apparaît en haut ; revenue en haut, la barre réapparaît
-function barsSet(show) { document.body.classList.toggle('notabs', !show); }
+function barsSet(show) { document.body.classList.toggle('notabs', !show || (curView === 'read' && !!S.settings.mushaf)); }   // mode مصحف : plein écran (pas de barre du bas)
 { let lastY = 0; $('#view-read').addEventListener('scroll', e => {
   const y = e.target.scrollTop;
   if (y > lastY + 24 && $('#rDock').classList.contains('full')) rdockSet(false);
@@ -1673,7 +1674,7 @@ function barsSet(show) { document.body.classList.toggle('notabs', !show); }
   lastY = y;
 }, { passive: true }); }
 function mushafBtn() { const b = $('#topMushaf'); b.setAttribute('aria-pressed', !!S.settings.mushaf); b.classList.toggle('on', !!S.settings.mushaf); }
-$('#topMushaf').addEventListener('click', () => { S.settings.mushaf = !S.settings.mushaf; save(); mushafBtn(); renderRead(); });
+$('#topMushaf').addEventListener('click', () => { S.settings.mushaf = !S.settings.mushaf; save(); mushafBtn(); barsSet(true); renderRead(); });
 mushafBtn();
 $('#topBack').addEventListener('click', () => showView(prevView === 'read' ? 'revise' : prevView));   // en descendant, le lecteur se replie en bulle
 $('#rSetBtn').addEventListener('click', () => { const sh = $('#rSheet'); sh.hidden = !sh.hidden; $('#rSetBtn').setAttribute('aria-expanded', !sh.hidden); $('#rSetBtn').classList.toggle('on', !sh.hidden); });
@@ -1742,7 +1743,7 @@ function mountAd(id) {
 }
 
 /* ---------- Navigation ---------- */
-let curView = 'revise', prevView = 'revise';
+
 function showView(v) {
   if (v !== curView) { prevView = curView; curView = v; }
   barsSet(true);
