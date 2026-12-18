@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.26.1';
+const VERSION = '2.26.2';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1691,9 +1691,10 @@ function renderMushaf() {
   view.classList.add('paged'); box.className = 'mushaf pg'; box.style.height = '';
   const cs = getComputedStyle(box), fpx = parseFloat(cs.fontSize), fam = cs.fontFamily;
   if (!MU.fontOk) { box.innerHTML = ''; document.fonts.load(`${fpx}px ${fam}`).then(() => { MU.fontOk = true; if (S.settings.mushaf) renderRead(); }, () => { MU.fontOk = true; }); return; }
-  const lh = Math.round(fpx * 1.95), top = box.getBoundingClientRect().top - view.getBoundingClientRect().top;
-  const H = view.clientHeight - top - 100;
-  MU.per = Math.max(3, Math.floor(H / lh));
+  const lh0 = Math.round(fpx * 1.95), top = box.getBoundingClientRect().top - view.getBoundingClientRect().top;
+  const H = view.clientHeight - top - 78;
+  MU.per = Math.max(3, Math.floor(H / lh0));
+  const lh = H / MU.per;   // étire les lignes pour remplir tout l'espace jusqu'aux boutons
   const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6, key = [W, fpx, S.settings.tajweed ? 1 : 0].join();
   if (key !== MU.key || !MU.rows) { mushafBuild(W, fpx, fam); MU.key = key; if (!MU.jump) MU.jump = [readS, 0]; }
   box.style.height = MU.per * lh + 'px'; box.style.setProperty('--mlh', lh + 'px');

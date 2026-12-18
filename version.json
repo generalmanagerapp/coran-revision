@@ -1,7 +1,14 @@
 {
-  "version": "2.26.1",
+  "version": "2.26.2",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.26.2",
+      "date": "2026-12-18",
+      "notes": [
+        "Page du Coran : lignes réparties pour remplir tout l'écran jusqu'aux boutons"
+      ]
+    },
     {
       "version": "2.26.1",
       "date": "2026-12-18",
