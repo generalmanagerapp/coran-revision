@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.26.0';
+const VERSION = '2.26.1';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -228,6 +228,20 @@ let WORDS = null;
 function loadWords() {
   return WORDS || (WORDS = Promise.all([fetch('data/words.json').then(r => r.json()), fetch('data/gloss-fr.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(([w, fr]) => ({ G: w.G, w: w.w, fr })));
 }
+// Phonétique adaptée à la lecture française (à partir de la translittération quran.com)
+function frPh(t) {
+  const V = 'aiuāīūeo', SUN = '(th|dh|sh|ṣ|ḍ|ṭ|ẓ|t|d|r|z|s|n)';
+  let s = t.replace(/'/g, '');
+  s = s.replace(/^l-/, 'al-');                                   // article en début de mot
+  s = s.replace(new RegExp('l-' + SUN, 'g'), (m, c) => c + '-' + c); // lettres solaires : ar-raḥmân
+  s = s.replace(new RegExp('([' + V + '])s(?=[' + V + '])', 'g'), '$1ss'); // s entre voyelles
+  s = s.replace(/sh/g, 'ch').replace(/j/g, 'dj');
+  s = s.replace(new RegExp('ay(?![' + V + 'y])', 'g'), 'aï').replace(new RegExp('aw(?![' + V + 'w])', 'g'), 'a\u0001');
+  s = s.replace(/([aā])i/g, '$1ï');
+  s = s.replace(/ū/g, 'oû').replace(/u/g, 'ou').replace(/ā/g, 'â').replace(/ī/g, 'î').replace(/\u0001/g, 'ou').replace(/(l-l|ll)ah/g, '$1âh');
+  s = s.replace(/(a|i)n$/, '$1ne');                              // évite la nasale : houdane, mine
+  return s;
+}
 async function wordPop(el) {
   const s = +el.dataset.s, a = +el.dataset.a, wi = +el.dataset.w, x = AYA_IDX.get(s + ':' + a); if (!x) return;
   $('#tjpop')?.remove(); $('#wpop')?.remove();
@@ -246,7 +260,7 @@ async function wordPop(el) {
   if (!e) p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wm">Pas de données pour ce mot.</div>`;
   else {
     const fr = D.fr[e[1]], en = D.G[e[1]];
-    p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wt">${esc(e[0])}</div><div class="wm">${esc(fr || en)}</div>${fr ? '' : '<small>sens en anglais (quran.com)</small>'}`;
+    p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wt">${esc(frPh(e[0]))}</div><div class="wm">${esc(fr || en)}</div>${fr ? '' : '<small>sens en anglais (quran.com)</small>'}`;
   }
   place(); clearTimeout(wordPop.t); wordPop.t = setTimeout(() => p.remove(), 9000);
 }

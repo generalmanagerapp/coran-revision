@@ -1,7 +1,14 @@
 {
-  "version": "2.26.0",
+  "version": "2.26.1",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.26.1",
+      "date": "2026-12-18",
+      "notes": [
+        "Mot par mot : phonétique adaptée à la lecture française (ou, â, ch, dj, ar-raḥmân…)"
+      ]
+    },
     {
       "version": "2.26.0",
       "date": "2026-12-18",
