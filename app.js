@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.27.1';
+const VERSION = '2.28.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -73,7 +73,7 @@ const THEMES = {
   oled:      { name: 'Noir OLED',      sw: ['#000000', '#0d0d0d', '#7dff9b'], meta: '#000000', font: 'Inter:wght@400;600&family=JetBrains+Mono:wght@500;700' },
 };
 function applyTheme() {
-  const t = THEMES[S.settings.theme] ? S.settings.theme : 'emeraude', th = THEMES[t];
+  const t = EMBED ? 'daralquran' : THEMES[S.settings.theme] ? S.settings.theme : 'emeraude', th = EMBED ? { meta: '#0b3430', font: 'Inter:wght@400;600;700&family=Playfair+Display:wght@600;700' } : THEMES[t];
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name=theme-color]').setAttribute('content', th.meta);
   let l = document.getElementById('themeFont');

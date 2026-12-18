@@ -27,6 +27,15 @@
 }
 [data-theme=minimal] .chip{background:#e8e8ed;border-color:transparent}
 [data-theme=minimal] .chip.on{background:#111;border-color:#111;color:#fff}
+[data-theme=daralquran]{
+  --bg:#f6f3ee;--bg2:#fbf9f5;--surface2:#efebe3;--bg-img:none;--text:#1d2b28;--text2:#3e4f4b;--text3:#6b7a76;--line2:#e4dfd6;--line3:#d3ccbf;
+  --gold:#10968b;--on-gold:#fff;--card:#fff;--ink:#1d2b28;--muted:#6b7a76;--line:#e4dfd6;--opt:#f6f3ee;--tagbg:#e6f2ee;--tagfg:#0b6b62;
+  --arc:#15221f;--frc:#55655d;--ar-list:#15221f;--green:#10b57d;--good-bg:#dcf7e8;--good-fg:#0b6b4a;--btn:#0b3430;
+  --r-card:20px;--r-opt:14px;--r-btn:14px;--card-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(11,52,48,.08);--card-border:1px solid #e4dfd6;--opt-bw:1.5px;
+  --font:Inter,system-ui,-apple-system,sans-serif;--font-title:'Playfair Display',Georgia,serif;
+}
+[data-theme=daralquran] .chip{background:#e6f2ee;border-color:transparent}
+[data-theme=daralquran] .chip.on{background:#0b3430;border-color:#0b3430;color:#fff}
 [data-theme=nuit]{
   --bg:#0d1033;--bg2:#0a0c28;--surface2:#141850;--text:#e8ebff;--text2:#c7cdf5;--text3:#9aa3d9;--line2:#1e2360;--line3:#2e3577;
   --gold:#f4e3a1;--on-gold:#1b1d3d;--card:#171b4a;--ink:#fff;--muted:#9aa3d9;--line:#2e3577;--opt:#1f2459;--tagbg:#262b6b;--tagfg:#f4e3a1;

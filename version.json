@@ -1,7 +1,14 @@
 {
-  "version": "2.27.1",
+  "version": "2.28.0",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.28.0",
+      "date": "2026-12-18",
+      "notes": [
+        "Version Dar Al Quran : avec ?embed=1, Muraja'a prend la charte de Dar Al Quran (fond crème, vert-bleu). Ta version garde ton thème."
+      ]
+    },
     {
       "version": "2.27.1",
       "date": "2026-12-18",
