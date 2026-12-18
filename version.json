@@ -1,7 +1,14 @@
 {
-  "version": "2.24.1",
+  "version": "2.24.2",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.24.2",
+      "date": "2026-12-18",
+      "notes": [
+        "Mot par mot : 1 400 mots traduits en français (≈57 % des mots du Coran)"
+      ]
+    },
     {
       "version": "2.24.1",
       "date": "2026-12-18",
