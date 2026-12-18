@@ -1,7 +1,14 @@
 {
-  "version": "2.24.0",
+  "version": "2.24.1",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.24.1",
+      "date": "2026-12-18",
+      "notes": [
+        "Mot par mot : les 700 mots les plus fréquents sont traduits en français (le reste est encore en anglais)"
+      ]
+    },
     {
       "version": "2.24.0",
       "date": "2026-12-18",
