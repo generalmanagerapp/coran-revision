@@ -543,3 +543,8 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 .mushaf.pg.masked .mw{filter:blur(8px);opacity:.6}
 .mushaf.pg .anum{font-size:1.1em}
 #view-read.paged #readBox{border-radius:0;border:0;box-shadow:none;padding:0 8px;margin:0 -6px}
+#wpop{position:fixed;z-index:9999;background:var(--card,#fff);color:var(--ink,#222);border:1px solid rgba(0,0,0,.12);border-radius:14px;padding:10px 14px;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.25)}
+#wpop .wa{font-size:30px;line-height:1.6;color:var(--arc,var(--ink))}
+#wpop .wt{font-size:15px;color:var(--gold);font-weight:600;margin-bottom:2px}
+#wpop .wm{font-size:16px}
+#wpop small{display:block;margin-top:4px;color:var(--muted);font-size:11px}

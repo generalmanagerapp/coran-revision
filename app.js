@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.23.0';
+const VERSION = '2.24.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -170,8 +170,43 @@ const TJ_INFO = {
   d: ['Idgham mutajanisayn', 'Deux lettres de même point de sortie : la première se fond dans la seconde.'],
   b: ['Idgham mutaqaribayn', 'Deux lettres proches : la première se fond dans la seconde.']
 };
+const TJ_MARKS = /[\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F2]/g, TJ_TANW = /[\u064B-\u064D\u08F0-\u08F2]/, TJ_HAMZA = /[ءأإؤئآ\u0654\u0655]/;
+function tjCtx(span) {   // retrouve le texte du verset et la place de la lettre colorée
+  const len = root => { const r = document.createRange(); r.setStart(root, 0); r.setEndBefore(span); return r.toString().length; };
+  const mw = span.closest('.mw');
+  if (mw) {
+    const x = AYA_IDX.get(mw.dataset.s + ':' + mw.dataset.a); if (!x) return null;
+    const ws = x.ar.split(' '); let off = 0; for (let j = 0; j < +mw.dataset.w; j++) off += ws[j].length + 1;
+    off += len(mw); return { t: x.ar, a: off, b: off + span.textContent.length };
+  }
+  const box = span.closest('.ar, .ra, p, div'); if (!box) return null;
+  const a = len(box); return { t: box.textContent, a, b: a + span.textContent.length };
+}
+function tjRefine(span, k) {
+  const inf = TJ_INFO[k], c = tjCtx(span); if (!c) return inf;
+  const sps = TJ.get(c.t); if (sps) for (let i = 0; i < sps.length; i += 3) if (sps[i] <= c.a && c.a < sps[i + 1]) { c.a = sps[i]; c.b = sps[i + 1]; break; }   // règle complète, même coupée entre deux mots
+  const seg = c.t.slice(c.a, c.b), L = [...seg.replace(TJ_MARKS, '')].filter(ch => ch !== ' ' && ch !== 'ـ');
+  const sameWord = !seg.includes(' ');
+  if (k === 'o') {
+    let after = c.t.slice(c.b), w = after.split(' ')[0];
+    const inWord = TJ_HAMZA.test(w), nx = after.startsWith(' ') ? after.slice(1) : after.slice(after.indexOf(' ') + 1);
+    const nextHamza = after.indexOf(' ') >= 0 && TJ_HAMZA.test([...nx.replace(TJ_MARKS, '')][0] || '');
+    if (inWord) return ['Madd muttasil (lié)', 'La hamza est dans le même mot que la lettre de madd. Allonger 4 ou 5 temps (obligatoire), toujours la même durée.'];
+    if (nextHamza) return ['Madd munfasil (séparé)', 'La lettre de madd termine le mot et la hamza commence le mot suivant. Allonger 4 ou 5 temps (permis), en gardant la même durée dans toute la lecture.'];
+    return inf;
+  }
+  if ('fauiycwg'.includes(k)) {
+    const first = L[0], tanwin = TJ_TANW.test(seg) || (k === 'i' && seg.includes('\u06E2') && first !== 'ن'), next = L[L.length - 1];
+    let what = tanwin ? 'un tanwin (ً ٍ ٌ)' : first === 'ن' ? 'un ن sakin' : first === 'م' ? 'un م sakin' : null;
+    if (k === 'g') what = first === 'ن' ? 'un ن avec chadda' : first === 'م' ? 'un م avec chadda' : null;
+    if (!what) return inf;
+    const where = k === 'g' ? '' : ` devant ${next} (${sameWord ? 'dans le même mot' : 'dans le mot suivant'})`;
+    return [inf[0] + ' · ' + (tanwin ? 'tanwin' : first === 'ن' ? 'noun sakina' : 'mim'), `Ici : ${what}${where}. ` + inf[1]];
+  }
+  return inf;
+}
 function tjPop(span, k) {
-  const inf = TJ_INFO[k]; if (!inf) return;
+  const inf = tjRefine(span, k); if (!inf) return;
   $('#tjpop')?.remove();
   const p = document.createElement('div'); p.id = 'tjpop';
   p.innerHTML = `<b class="tj-${k}">● ${inf[0]}</b><div>${inf[1]}</div>`;
@@ -185,8 +220,36 @@ function tjPop(span, k) {
 document.addEventListener('click', e => {
   const sp = e.target.closest('[class^="tj-"]');
   if (sp && !sp.classList.contains('tjdot')) { e.stopPropagation(); e.preventDefault(); tjPop(sp, sp.className.slice(3, 4)); return; }
-  $('#tjpop')?.remove();
+  $('#tjpop')?.remove(); if (!e.target.closest('.mw')) $('#wpop')?.remove();
 }, true);
+
+/* ---------- Lire : toucher un mot = phonétique + sens ---------- */
+let WORDS = null;
+function loadWords() {
+  return WORDS || (WORDS = Promise.all([fetch('data/words.json').then(r => r.json()), fetch('data/gloss-fr.json').then(r => r.ok ? r.json() : {}).catch(() => ({}))]).then(([w, fr]) => ({ G: w.G, w: w.w, fr })));
+}
+async function wordPop(el) {
+  const s = +el.dataset.s, a = +el.dataset.a, wi = +el.dataset.w, x = AYA_IDX.get(s + ':' + a); if (!x) return;
+  $('#tjpop')?.remove(); $('#wpop')?.remove();
+  const p = document.createElement('div'); p.id = 'wpop'; document.body.appendChild(p);
+  const ar = x.ar.split(' ')[wi];
+  p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wm">…</div>`;
+  const place = () => {
+    const r = el.getBoundingClientRect(), w = Math.min(300, innerWidth - 20);
+    p.style.width = w + 'px';
+    p.style.left = Math.max(10, Math.min(innerWidth - w - 10, r.left + r.width / 2 - w / 2)) + 'px';
+    const top = r.bottom + 8; p.style.top = (top + p.offsetHeight > innerHeight - 20 ? Math.max(10, r.top - p.offsetHeight - 8) : top) + 'px';
+  };
+  place();
+  const D = await loadWords(), row = D.w[AYAS.indexOf(x)], e = row && row[wi];
+  if (!$('#wpop')) return;
+  if (!e) p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wm">Pas de données pour ce mot.</div>`;
+  else {
+    const fr = D.fr[e[1]], en = D.G[e[1]];
+    p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wt">${esc(e[0])}</div><div class="wm">${esc(fr || en)}</div>${fr ? '' : '<small>sens en anglais (quran.com)</small>'}`;
+  }
+  place(); clearTimeout(wordPop.t); wordPop.t = setTimeout(() => p.remove(), 9000);
+}
 async function loadData() {
   const res = await fetch('data/quran.json');
   const raw = await res.json();
@@ -1564,7 +1627,7 @@ function renderRead() {
   if (readS !== 1 && readS !== 9) h += `<div class="ar basm">${BASMALA}</div>`;
   for (let a = 1; a <= su.count; a++) {
     const x = aya(readS, a);
-    h += `<div class="ra" data-ra="${a}"><div class="ar">${tjText(x.ar)} <span class="anum">﴿${arNum(a)}﴾</span></div>${S.settings.trad ? `<div class="fr">${a}. ${esc(x.fr)}</div>` : ''}</div>`;
+    h += `<div class="ra" data-ra="${a}"><div class="ar">${tjWords(x.ar).map((w, i) => `<span class="mw" data-s="${readS}" data-a="${a}" data-w="${i}">${w.h}</span>`).join(' ')} <span class="anum">﴿${arNum(a)}﴾</span></div>${S.settings.trad ? `<div class="fr">${a}. ${esc(x.fr)}</div>` : ''}</div>`;
   }
   $('#readBox').innerHTML = h;
   $('#readBox').classList.toggle('masked', readMask);
@@ -1597,7 +1660,7 @@ function mushafBuild(W, fpx, fam) {
     for (let a = 1; a <= SURAHS[s - 1].count; a++) {
       const ws = tjWords(aya(s, a).ar), n = `﴿${arNum(a)}﴾`;
       const last = ws[ws.length - 1];
-      const toks = ws.map((w, i) => i < ws.length - 1 ? { h: w.h, w: wd(w.t, 0), s, a, f: i === 0 } : { h: `${w.h}&nbsp;<span class="anum">${n}</span>`, w: wd(w.t, 0) + sp + wd(n, 1), s, a, f: i === 0 });
+      const toks = ws.map((w, i) => i < ws.length - 1 ? { h: w.h, w: wd(w.t, 0), s, a, f: i === 0, i } : { h: `${w.h}&nbsp;<span class="anum">${n}</span>`, w: wd(w.t, 0) + sp + wd(n, 1), s, a, f: i === 0, i });
       toks.forEach(tk => {
         const add = line.length ? sum + sp + tk.w : tk.w;
         if (add > W && line.length) flush(false);
@@ -1627,7 +1690,7 @@ function renderMushaf() {
 function mrowHtml(r) {
   if (r.k === 'ban') return `<div class="mrow ban"><i></i><span>سُورَةُ ${SURAHS[r.s - 1].ar}</span><i></i></div>`;
   if (r.k === 'bsm') return `<div class="mrow bsm">${BASMALA.split(' ').map(w => `<span>${w}</span>`).join('')}</div>`;
-  return `<div class="mrow ln${r.end ? ' end' : ''}">${r.t.map(t => `<span class="mw" data-s="${t.s}" data-a="${t.a}">${t.h}</span>`).join('')}</div>`;
+  return `<div class="mrow ln${r.end ? ' end' : ''}">${r.t.map(t => `<span class="mw" data-s="${t.s}" data-a="${t.a}" data-w="${t.i}">${t.h}</span>`).join('')}</div>`;
 }
 function mushafShow() {
   const rows = MU.rows, end = Math.min(rows.length, MU.pos + MU.per);
@@ -1650,7 +1713,7 @@ function mushafStart() {   // premier verset qui commence sur la page affichée
 }
 { let x0 = null, y0 = 0;
   $('#readBox').addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-  $('#readBox').addEventListener('touchend', e => { if (x0 == null || !S.settings.mushaf) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) mushafTurn(dx < 0 ? 1 : -1); }, { passive: true });
+  $('#readBox').addEventListener('touchend', e => { if (x0 == null || !S.settings.mushaf) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) mushafTurn(dx > 0 ? 1 : -1); }, { passive: true });
   $('#mInfo').addEventListener('click', e => { const b = e.target.closest('[data-mp]'); if (b) return mushafTurn(+b.dataset.mp); if (e.target.closest('#mTitle')) $('#view-read').classList.toggle('showbar'); });
   let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (S.settings.mushaf && curView === 'read') { MU.key = ''; MU.jump = MU.rows ? [MU.rows[MU.pos].s, 0] : null; renderRead(); } }, 250); });
 }
@@ -1763,8 +1826,11 @@ $('#topBack').addEventListener('click', () => showView(prevView === 'read' ? 're
 $('#rSetBtn').addEventListener('click', () => { const sh = $('#rSheet'); sh.hidden = !sh.hidden; $('#rSetBtn').setAttribute('aria-expanded', !sh.hidden); $('#rSetBtn').classList.toggle('on', !sh.hidden); });
 $('#rMask').addEventListener('click', () => { readMask = !readMask; $('#readBox').classList.toggle('masked', readMask); $$('#readBox .ra.shown').forEach(x => x.classList.remove('shown')); markRead(); });
 $('#readBox').addEventListener('click', e => {
-  const el = e.target.closest('.ra'); if (!el) return;
-  if (readMask && !el.classList.contains('shown')) { el.classList.add('shown'); return; }
+  const mw = e.target.closest('.mw');
+  const el = e.target.closest('.ra');
+  if (el && readMask && !el.classList.contains('shown')) { el.classList.add('shown'); return; }
+  if (mw) { wordPop(mw); return; }
+  if (!el) return;
   clearTimeout(readT); readPlay(+el.dataset.ra);
 });
 

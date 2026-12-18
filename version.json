@@ -1,7 +1,16 @@
 {
-  "version": "2.23.0",
-  "date": "2026-12-14",
+  "version": "2.24.0",
+  "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.24.0",
+      "date": "2026-12-18",
+      "notes": [
+        "Lire : touche un mot pour voir sa phonétique et son sens (anglais pour l'instant, français en cours)",
+        "Tajwid : l'explication distingue maintenant tanwin / ن sakin / م sakin, et madd muttasil / munfasil",
+        "Mode مصحف : le sens pour tourner les pages est inversé (vers la droite = page suivante)"
+      ]
+    },
     {
       "version": "2.23.0",
       "date": "2026-12-14",
