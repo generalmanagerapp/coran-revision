@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.26.2';
+const VERSION = '2.26.3';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -207,6 +207,7 @@ function tjRefine(span, k) {
 }
 function tjPop(span, k) {
   const inf = tjRefine(span, k); if (!inf) return;
+  const mw = span.closest('.mw'); if (mw) { wordPop(mw, `<div class="wtj"><b class="tj-${k}">● ${inf[0]}</b><div>${inf[1]}</div></div>`); return; }
   $('#tjpop')?.remove();
   const p = document.createElement('div'); p.id = 'tjpop';
   p.innerHTML = `<b class="tj-${k}">● ${inf[0]}</b><div>${inf[1]}</div>`;
@@ -242,12 +243,12 @@ function frPh(t) {
   s = s.replace(/(a|i)n$/, '$1ne');                              // évite la nasale : houdane, mine
   return s;
 }
-async function wordPop(el) {
+async function wordPop(el, tj = '') {
   const s = +el.dataset.s, a = +el.dataset.a, wi = +el.dataset.w, x = AYA_IDX.get(s + ':' + a); if (!x) return;
   $('#tjpop')?.remove(); $('#wpop')?.remove();
   const p = document.createElement('div'); p.id = 'wpop'; document.body.appendChild(p);
   const ar = x.ar.split(' ')[wi];
-  p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wm">…</div>`;
+  p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wm">…</div>${tj}`;
   const place = () => {
     const r = el.getBoundingClientRect(), w = Math.min(300, innerWidth - 20);
     p.style.width = w + 'px';
@@ -257,10 +258,10 @@ async function wordPop(el) {
   place();
   const D = await loadWords(), row = D.w[AYAS.indexOf(x)], e = row && row[wi];
   if (!$('#wpop')) return;
-  if (!e) p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wm">Pas de données pour ce mot.</div>`;
+  if (!e) p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wm">Pas de données pour ce mot.</div>${tj}`;
   else {
     const fr = D.fr[e[1]], en = D.G[e[1]];
-    p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wt">${esc(frPh(e[0]))}</div><div class="wm">${esc(fr || en)}</div>${fr ? '' : '<small>sens en anglais (quran.com)</small>'}`;
+    p.innerHTML = `<div class="wa ar">${esc(ar)}</div><div class="wt">${esc(frPh(e[0]))}</div><div class="wm">${esc(fr || en)}</div>${fr ? '' : '<small>sens en anglais (quran.com)</small>'}${tj}`;
   }
   place(); clearTimeout(wordPop.t); wordPop.t = setTimeout(() => p.remove(), 9000);
 }

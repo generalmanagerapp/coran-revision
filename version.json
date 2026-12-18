@@ -1,7 +1,14 @@
 {
-  "version": "2.26.2",
+  "version": "2.26.3",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.26.3",
+      "date": "2026-12-18",
+      "notes": [
+        "Mots colorés (tajwid) : toucher un mot affiche aussi sa phonétique et sa traduction, avec la règle en dessous"
+      ]
+    },
     {
       "version": "2.26.2",
       "date": "2026-12-18",

@@ -547,4 +547,6 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 #wpop .wa{font-size:30px;line-height:1.6;color:var(--arc,var(--ink))}
 #wpop .wt{font-size:15px;color:var(--gold);font-weight:600;margin-bottom:2px}
 #wpop .wm{font-size:16px}
+#wpop .wtj{margin-top:8px;padding-top:8px;border-top:1px solid rgba(128,128,128,.3);text-align:left;font-size:13.5px;line-height:1.4}
+#wpop .wtj b{display:block;margin-bottom:3px;font-size:14px}
 #wpop small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
