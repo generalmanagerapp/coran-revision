@@ -1,11 +1,13 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.26.3';
+const VERSION = '2.27.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
-const ME = accounts().find(a => a.id === localStorage.getItem(SES_KEY)) || null;
+const EMBED = new URLSearchParams(location.search).get('embed') === '1';   // ouvert depuis l'appli d'un partenaire : pas de connexion
+if (EMBED && !accounts().some(a => a.id === 'embed')) { try { localStorage.setItem(ACC_KEY, JSON.stringify([...accounts(), { id: 'embed', name: 'Élève', key: 'coranRevision_embed', pin: '', cl: '' }])); } catch (e) {} }
+const ME = accounts().find(a => a.id === (EMBED ? 'embed' : localStorage.getItem(SES_KEY))) || null;
 const STORE_KEY = ME ? ME.key : 'coranRevision_v1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

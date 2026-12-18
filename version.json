@@ -1,7 +1,14 @@
 {
-  "version": "2.26.3",
+  "version": "2.27.0",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.27.0",
+      "date": "2026-12-18",
+      "notes": [
+        "Lien d'intégration pour une autre appli : ajouter ?embed=1 à l'adresse ouvre Muraja'a sans connexion"
+      ]
+    },
     {
       "version": "2.26.3",
       "date": "2026-12-18",
