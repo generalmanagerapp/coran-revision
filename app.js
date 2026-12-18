@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.27.0';
+const VERSION = '2.27.1';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -101,7 +101,7 @@ const defaultState = () => ({
   modes: { premlettre: true, diff: true, apres: true, ordsou: true, intrus: true, erreur: true, faux: true, numero: true, trad: true, suivante: true, precedente: true, complete: true, mot: true, sourate: true, ordre: true, motamot: true, ecoute: true, recite: true, lettres: true, echo: true, efface: true },
   best: 0, goalDone: {},
   current: 'mix',
-  settings: { theme: 'emeraude', trad: true, pieges: true, level: 'normal', tajweed: true, reciter: 'Alafasy_128kbps', reciteType: 'mix', voice: true, goal: 20, opening: true, arScale: 1, cacheListen: true, remindAt: '20:00', readSpeed: 1 },
+  settings: { theme: 'nuit', trad: true, pieges: true, level: 'normal', tajweed: true, reciter: 'Alafasy_128kbps', reciteType: 'mix', voice: true, goal: 20, opening: true, arScale: 1, cacheListen: true, remindAt: '20:00', readSpeed: 1 },
   srs: {}, days: {}, surah: {}, total: { n: 0, ok: 0 },
 });
 let S = load();

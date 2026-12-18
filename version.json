@@ -1,7 +1,14 @@
 {
-  "version": "2.27.0",
+  "version": "2.27.1",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.27.1",
+      "date": "2026-12-18",
+      "notes": [
+        "Thème Nuit étoilée par défaut pour les nouveaux comptes"
+      ]
+    },
     {
       "version": "2.27.0",
       "date": "2026-12-18",
