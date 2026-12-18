@@ -1,7 +1,14 @@
 {
-  "version": "2.25.3",
+  "version": "2.25.4",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.25.4",
+      "date": "2026-12-18",
+      "notes": [
+        "Mot par mot : 22 400 mots traduits en français (≈98 % des mots)"
+      ]
+    },
     {
       "version": "2.25.3",
       "date": "2026-12-18",
