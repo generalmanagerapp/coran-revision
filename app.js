@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.28.0';
+const VERSION = '2.28.1';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -73,7 +73,7 @@ const THEMES = {
   oled:      { name: 'Noir OLED',      sw: ['#000000', '#0d0d0d', '#7dff9b'], meta: '#000000', font: 'Inter:wght@400;600&family=JetBrains+Mono:wght@500;700' },
 };
 function applyTheme() {
-  const t = EMBED ? 'daralquran' : THEMES[S.settings.theme] ? S.settings.theme : 'emeraude', th = EMBED ? { meta: '#0b3430', font: 'Inter:wght@400;600;700&family=Playfair+Display:wght@600;700' } : THEMES[t];
+  const t = EMBED ? 'daralquran' : THEMES[S.settings.theme] ? S.settings.theme : 'emeraude', th = EMBED ? { meta: '#0b3430' } : THEMES[t];
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name=theme-color]').setAttribute('content', th.meta);
   let l = document.getElementById('themeFont');
@@ -1593,7 +1593,7 @@ async function fbPush() {
 function schedFb() { if (!ME || !ME.cl) return; window._fDirty = true; clearTimeout(window._fT); window._fT = setTimeout(fbPush, 15000); }
 // au démarrage : on compare avec la version en ligne, la plus récente gagne
 async function fbSyncNow(manual) {
-  if (!ME || !ME.cl) return;
+  if (EMBED || !ME || !ME.cl) return;
   if (!navigator.onLine) { if (manual) toast('Pas de connexion'); return; }
   if (fbBusy) return fbBusy;
   return fbBusy = (async () => {
@@ -1612,6 +1612,7 @@ async function fbSyncNow(manual) {
   })();
 }
 async function fbEnable() {
+  if (EMBED) return;
   const pin = (prompt('Entre ton code à 4 chiffres pour activer la synchro') || '').trim(); if (!pin) return;
   if (await hashPin(pin, ME.id) !== ME.pin) return toast('Code incorrect');
   const a = accounts(), i = a.findIndex(x => x.id === ME.id); a[i].cl = ME.cl = clFor(ME.name, pin);

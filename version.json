@@ -1,7 +1,14 @@
 {
-  "version": "2.28.0",
+  "version": "2.28.1",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.28.1",
+      "date": "2026-12-18",
+      "notes": [
+        "Version Dar Al Quran (?embed=1) : aucun service tiers au chargement (plus de Google Fonts), synchro en ligne désactivée"
+      ]
+    },
     {
       "version": "2.28.0",
       "date": "2026-12-18",
