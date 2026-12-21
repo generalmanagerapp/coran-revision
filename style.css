@@ -559,3 +559,6 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 #wpop .wtj{margin-top:8px;padding-top:8px;border-top:1px solid rgba(128,128,128,.3);text-align:left;font-size:13.5px;line-height:1.4}
 #wpop .wtj b{display:block;margin-bottom:3px;font-size:14px}
 #wpop small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+
+.mbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px auto 0;max-width:220px}.mbar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+.mastlist{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:46vh;overflow:auto}

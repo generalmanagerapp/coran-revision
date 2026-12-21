@@ -1,7 +1,14 @@
 {
-  "version": "2.28.2",
+  "version": "2.29.0",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.29.0",
+      "date": "2026-12-18",
+      "notes": [
+        "Nouveau jeu : Maîtrise d'une sourate (10 bonnes réponses avant de perdre 3 cœurs, badge à la clé)"
+      ]
+    },
     {
       "version": "2.28.2",
       "date": "2026-12-18",

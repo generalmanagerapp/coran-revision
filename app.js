@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.28.2';
+const VERSION = '2.29.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -346,7 +346,7 @@ function toggleSpan(st, en, forceAdd) {
 }
 let POOL_IDS = new Set();
 const selPool = () => AYAS.filter(inSel);   // les versets cochés (le parcours restreint temporairement POOL)
-function buildPool() { POOL = pathView ? pathVerses() : selPool(); POOL_IDS = new Set(POOL.map(a => a.id)); }
+function buildPool() { POOL = mast ? selPool().filter(a => a.s === mast.s) : pathView ? pathVerses() : selPool(); POOL_IDS = new Set(POOL.map(a => a.id)); }
 const inPool = a => !!a && POOL_IDS.has(a.id);
 const rec = a => S.srs[a.s + ':' + a.a];
 
@@ -714,8 +714,8 @@ function updateSession() {
 function enabledModes() { return Object.keys(MODES).filter(m => S.modes[m]); }
 
 function renderModeBar() {
-  const list = [['mix', `${ic('arrows-shuffle')} Mix (${enabledModes().length})`], ['defi', `${ic('stopwatch')} Défi 60 s`], ...enabledModes().map(m => [m, ic(MODES[m].icon) + ' ' + MODES[m].label])];
-  if (S.current !== 'mix' && S.current !== 'defi' && !S.modes[S.current]) S.current = 'mix';
+  const list = [['mix', `${ic('arrows-shuffle')} Mix (${enabledModes().length})`], ['defi', `${ic('stopwatch')} Défi 60 s`], ['mast', `${ic('target-arrow')} Maîtrise`], ...enabledModes().map(m => [m, ic(MODES[m].icon) + ' ' + MODES[m].label])];
+  if (S.current !== 'mix' && S.current !== 'defi' && S.current !== 'mast' && !S.modes[S.current]) S.current = 'mix';
   $('#modeBar').innerHTML = `<button class="chip pick" data-pick>${ic('adjustments-horizontal')} Exercices</button>` + list.map(([k, l]) => `<button class="chip ${S.current === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('');
   updateSession();
 }
@@ -768,6 +768,38 @@ function endChallenge() {
   $('#deckHint').textContent = '';
 }
 
+/* Maîtrise d'une sourate : 10 bonnes réponses avant d'avoir perdu 3 cœurs */
+let mast = null;
+const MAST_N = 10, MAST_MODES = ['suivante', 'precedente', 'complete', 'mot', 'erreur'];
+const mastSurahs = () => SURAHS.filter(su => ivOf(su.i).length);
+function mastIntro() {
+  stopAudio();
+  const list = mastSurahs(), done = S.mast || {};
+  $('#deck').innerHTML = `<div class="card"><div class="body endc"><div class="big">${ic('target-arrow')}</div><h2>Maîtrise d’une sourate</h2>
+    <p>Réponds juste ${MAST_N} fois avant d’avoir perdu tes 3 cœurs.</p>
+    ${list.length ? `<div class="mastlist">${list.map(su => `<button class="btn ${done[su.i] ? 'gold' : 'light'}" data-mastgo="${su.i}">${done[su.i] ? ic('circle-check') + ' ' : ''}${esc(su.tr)} <span style="font-family:var(--ar)">${su.ar}</span></button>`).join('')}</div>` : `<p>Coche d’abord les sourates que tu connais.</p><div class="btnrow"><button class="btn gold" data-goto="surahs">${ic('list-check')} Choisir mes sourates</button></div>`}</div></div>`;
+  $('#deckHint').textContent = '';
+}
+function startMast(s) {
+  mast = { s, ok: 0, n: 0, hearts: 3 };
+  buildPool(); newCard(); tickMast();
+}
+function stopMast() { if (!mast) return; mast = null; buildPool(); }
+function tickMast() {
+  if (!mast) return;
+  $('#deckHint').innerHTML = `<span class="chrono">${'♥'.repeat(mast.hearts)}${'♡'.repeat(3 - mast.hearts)} · ${mast.ok}/${MAST_N}</span><div class="mbar"><i style="width:${100 * mast.ok / MAST_N}%"></i></div>`;
+}
+function endMast() {
+  const r = mast, win = r.ok >= MAST_N, su = SURAHS[r.s - 1];
+  mast = null; buildPool();
+  if (win) { S.mast = S.mast || {}; const o = S.mast[r.s] || { c: 0 }; S.mast[r.s] = { c: o.c + 1, d: today(), h: Math.max(o.h || 0, r.hearts) }; save(); }
+  $('#deck').innerHTML = `<div class="card"><div class="body endc"><div class="big">${ic(win ? 'trophy' : 'target-arrow')}</div><h2>${win ? 'Maîtrise réussie !' : 'Pas cette fois'}</h2>
+    <div class="score">${r.ok}<small> / ${MAST_N} · ${esc(su.tr)}</small></div>
+    <p>${win ? `${ic('circle-check')} Sourate maîtrisée${r.hearts === 3 ? ' sans aucune erreur, masha’Allah' : ` · il te restait ${r.hearts} cœur${r.hearts > 1 ? 's' : ''}`}` : 'Révise encore un peu et réessaie.'}</p>
+    <div class="btnrow"><button class="btn gold" data-mastgo="${r.s}">${win ? 'Refaire' : 'Réessayer'}</button><button class="btn light" data-mode="mast">Autre sourate</button><button class="btn light" data-mode="mix">Retour au Mix</button></div></div></div>`;
+  $('#deckHint').textContent = '';
+}
+
 function newCard() {
   stopAudio();
   const deck = $('#deck');
@@ -779,7 +811,9 @@ function newCard() {
   let q = null, tries = 0;
   while (!q && tries++ < 12) {
     let modes = S.current === 'mix' ? enabledModes() : [S.current];
+    if (S.current === 'mast' && !mast) return mastIntro();
     if (chall) { modes = QUICK.filter(m => S.modes[m]); if (!modes.length) modes = QUICK; }
+    else if (mast) modes = MAST_MODES;
     else if (pathView) modes = pathStage().modes;
     q = buildQuestion(pick(modes.length ? modes : ['suivante']));
   }
@@ -881,6 +915,7 @@ function checkFl(c) {
 function setHint(c) {
   const h = $('#deckHint');
   if (chall) return tickChallenge();
+  if (mast) return tickMast();
   if (!c.answered) h.textContent = c.q.recit ? 'Récite à voix haute, puis révèle' : c.q.items ? 'Fais glisser dans le bon ordre, puis valide' : c.q.fl ? 'Touche ou glisse la lettre dans la case, puis valide' : c.q.diff ? 'Touche le mot qui change' : c.q.errWords ? 'Touche le mot faux' : c.q.tiles ? 'Touche les mots dans l’ordre, retouche un mot pour le retirer' : c.q.efface ? 'Récite, puis passe au niveau suivant' : 'Choisis la bonne réponse';
   else if (c.selfEval) h.textContent = '← À revoir   ·   Je savais →';
   else h.textContent = 'Glisse la carte pour continuer →';
@@ -897,6 +932,7 @@ function finish(c, g, html) {
   grade(t, g);
   pathRecord(g);
   setHint(c);
+  if (mast) { mast.n++; if (g === 'ok') mast.ok++; else mast.hearts--; tickMast(); setTimeout(() => { if (!mast || currentCard !== c) return; if (mast.ok >= MAST_N || mast.hearts <= 0) endMast(); else swipeOut(c, g === 'ok' ? 1 : -1); }, g === 'ok' ? 450 : 1100); return; }
   if (chall) { chall.n++; if (g === 'ok') chall.ok++; tickChallenge(); setTimeout(() => { if (chall && currentCard === c) swipeOut(c, g === 'ok' ? 1 : -1); }, g === 'ok' ? 450 : 1100); return; }
 }
 function revealBlock(t, q) {
@@ -915,7 +951,8 @@ document.addEventListener('click', e => {
   if (b.dataset.playseq) { const [s, a, n] = b.dataset.playseq.split(':').map(Number); return playSeq(Array.from({ length: n }, (_, k) => aya(s, a + k))); }
   if (b.dataset.play) { const [s, a] = b.dataset.play.split(':').map(Number); return play(aya(s, a)); }
   if (b.hasAttribute('data-pick')) return openPicker();
-  if (b.dataset.mode) { const m = b.dataset.mode; if (chall && m !== 'defi') { clearInterval(chall.timer); chall = null; } S.current = m; save(); renderModeBar(); return m === 'defi' ? challengeIntro() : newCard(); }
+  if (b.dataset.mode) { const m = b.dataset.mode; if (chall && m !== 'defi') { clearInterval(chall.timer); chall = null; } if (mast && m !== 'mast') stopMast(); else if (mast) stopMast(); S.current = m; save(); renderModeBar(); return m === 'defi' ? challengeIntro() : m === 'mast' ? mastIntro() : newCard(); }
+  if (b.dataset.mastgo) { S.current = 'mast'; renderModeBar(); return startMast(+b.dataset.mastgo); }
   if (b.hasAttribute('data-startchall')) return startChallenge();
   const c = currentCard; if (!c || !c.el.contains(b)) return;
   const q = c.q;
@@ -1913,6 +1950,7 @@ function mountAd(id) {
 /* ---------- Navigation ---------- */
 
 function showView(v) {
+  if (mast && v !== 'revise') stopMast();
   if (v !== curView) { prevView = curView; curView = v; }
   barsSet(true);
   $('#topMushaf').hidden = v !== 'read';
