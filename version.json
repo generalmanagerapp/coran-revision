@@ -1,7 +1,14 @@
 {
-  "version": "2.30.0",
+  "version": "2.31.0",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.31.0",
+      "date": "2026-12-22",
+      "notes": [
+        "Mushaf : nouveau cadre ornemental en tête de chaque sourate"
+      ]
+    },
     {
       "version": "2.30.0",
       "date": "2026-12-22",

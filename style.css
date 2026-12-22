@@ -546,9 +546,10 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 .mrow .mw.cur{background:var(--good-bg)}
 .mrow .mw.found{background:color-mix(in srgb,var(--gold) 28%,transparent)}
 .mrow.bsm{padding:0 12%}
-.mrow.ban{box-sizing:border-box;border:2px solid var(--gold);outline:1px solid var(--gold);outline-offset:-5px;padding:0 10px;color:var(--gold);height:calc(var(--mlh) - 4px);margin:2px 0}
-.mrow.ban i{width:1.1em;height:1.1em;flex:none;border:1.5px solid var(--gold);border-radius:50%;box-shadow:inset 0 0 0 3px var(--bg),inset 0 0 0 4.5px var(--gold)}
-.mrow.ban span{flex:1;margin:0 10px;text-align:center;font-size:.9em;border:1px solid var(--gold);border-radius:50%/60%;line-height:1.5}
+.mrow.ban{height:calc(2 * var(--mlh));justify-content:center}
+.cadre{position:relative;height:min(100%, calc((100vw - 16px) / 4.339));aspect-ratio:1280/295;max-width:100%;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.cadre::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:url(img/cadre.png) center/100% 100% no-repeat;mask:url(img/cadre.png) center/100% 100% no-repeat}
+.cadre span{position:relative;flex:none;font-size:calc(var(--mlh) * .4);line-height:2}
 .mushaf.pg.masked .mw{filter:blur(8px);opacity:.6}
 .mushaf.pg .anum{font-size:1.1em}
 #view-read.paged #readBox{border-radius:0;border:0;box-shadow:none;padding:0 8px;margin:0 -6px}
