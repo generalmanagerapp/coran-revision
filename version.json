@@ -1,7 +1,14 @@
 {
-  "version": "2.31.0",
+  "version": "2.32.0",
   "date": "2026-12-18",
   "changelog": [
+    {
+      "version": "2.32.0",
+      "date": "2026-12-22",
+      "notes": [
+        "Mushaf : cadre de sourate fin, numéro de sourate et de hizb dans les ronds, nom agrandi"
+      ]
+    },
     {
       "version": "2.31.0",
       "date": "2026-12-22",

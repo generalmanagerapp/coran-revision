@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.31.0';
+const VERSION = '2.32.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1747,19 +1747,12 @@ function renderMushaf() {
   mushafShow();
 }
 function mrowHtml(r) {
-  if (r.k === 'ban') return `<div class="mrow ban"><div class="cadre"><span>سُورَةُ ${SURAHS[r.s - 1].ar}</span></div></div>`;
+  if (r.k === 'ban') return `<div class="mrow ban"><div class="cadre"><b class="nr">${r.s}</b><span>سُورَةُ ${SURAHS[r.s - 1].ar}</span><b class="nl">${idxOf(HIZB, r.s, 1)}</b></div></div>`;
   if (r.k === 'bsm') return `<div class="mrow bsm">${BASMALA.split(' ').map(w => `<span>${w}</span>`).join('')}</div>`;
   return `<div class="mrow ln${r.end ? ' end' : ''}">${r.t.map(t => `<span class="mw" data-s="${t.s}" data-a="${t.a}" data-w="${t.i}">${t.h}</span>`).join('')}</div>`;
 }
-const mH = r => r.k === 'ban' ? 2 : 1;   // le cadre de sourate prend la hauteur de 2 lignes
-function mushafEnd(p) {
-  let u = 0, i = p;
-  for (; i < MU.rows.length; i++) { const r = MU.rows[i], w = mH(r); if (i > p && (u + w > MU.per || (r.k === 'ban' && u + 3 > MU.per))) break; u += w; }   // pas de cadre seul en bas d'écran
-  return i;
-}
-function mushafPrev(p) { let u = 0, i = p; while (i > 0 && u + mH(MU.rows[i - 1]) <= MU.per) u += mH(MU.rows[--i]); return i; }
 function mushafShow() {
-  const rows = MU.rows, end = mushafEnd(MU.pos);
+  const rows = MU.rows, end = Math.min(rows.length, MU.pos + MU.per);
   let h = ''; for (let i = MU.pos; i < end; i++) h += mrowHtml(rows[i]);
   const box = $('#readBox'); box.innerHTML = h; box.classList.toggle('masked', readMask);
   const top = rows[MU.pos], tk = top.k === 'ln' ? top.t[0] : { s: top.s, a: 1 };
@@ -1767,16 +1760,16 @@ function mushafShow() {
   const info = $('#mInfo'), su = SURAHS[top.s - 1];
   $('#mTitle').textContent = `${su.tr} · Page ${idxOf(PAGES, tk.s, tk.a)} · Juz ${juzOf(tk.s, tk.a)} · Hizb ${idxOf(HIZB, tk.s, tk.a)}`;
   // réduit les noms trop longs pour le cartouche
-  $$('#readBox .cadre span').forEach(e => { const max = e.parentNode.clientWidth * .31; if (e.offsetWidth > max) e.style.transform = `scale(${max / e.offsetWidth})`; });
+  $$('#readBox .cadre span').forEach(e => { const max = e.parentNode.clientWidth * .29; if (e.offsetWidth > max) e.style.transform = `scale(${max / e.offsetWidth})`; });
   markRead();
 }
-function mushafTurn(d) { const p = d > 0 ? (mushafEnd(MU.pos) < MU.rows.length ? mushafEnd(MU.pos) : MU.pos) : mushafPrev(MU.pos); if (p === MU.pos) return; MU.pos = p; mushafShow(); save(); }
+function mushafTurn(d) { const p = Math.max(0, Math.min(MU.rows.length - 1, MU.pos + d * MU.per)); if (p === MU.pos) return; MU.pos = p; mushafShow(); save(); }
 function mushafFollow(s, a) {
   if (!MU.rows) return; const r = MU.first.get(s * 1000 + a); if (r == null) return;
-  if (r < MU.pos || r >= mushafEnd(MU.pos)) { MU.pos = r; mushafShow(); }
+  if (r < MU.pos || r >= MU.pos + MU.per) { MU.pos = r; mushafShow(); }
 }
 function mushafStart() {   // premier verset qui commence sur la page affichée
-  for (let i = MU.pos; i < mushafEnd(MU.pos); i++) { const r = MU.rows[i]; if (r.k === 'ln') { const t = r.t.find(x => x.f); if (t) return [t.s, t.a]; } }
+  for (let i = MU.pos; i < Math.min(MU.rows.length, MU.pos + MU.per); i++) { const r = MU.rows[i]; if (r.k === 'ln') { const t = r.t.find(x => x.f); if (t) return [t.s, t.a]; } }
   const r = MU.rows[MU.pos]; return [r.s, 1];
 }
 { let x0 = null, y0 = 0;
