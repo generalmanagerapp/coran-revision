@@ -1,7 +1,7 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.32.0';
+const VERSION = '2.33.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
@@ -1747,7 +1747,7 @@ function renderMushaf() {
   mushafShow();
 }
 function mrowHtml(r) {
-  if (r.k === 'ban') return `<div class="mrow ban"><div class="cadre"><b class="nr">${r.s}</b><span>سُورَةُ ${SURAHS[r.s - 1].ar}</span><b class="nl">${idxOf(HIZB, r.s, 1)}</b></div></div>`;
+  if (r.k === 'ban') return `<div class="mrow ban"><div class="cadre"><b class="nr"><small>ترتيبها</small>${r.s}</b><span>سُورَةُ ${SURAHS[r.s - 1].ar}</span><b class="nl"><small>آياتها</small>${SURAHS[r.s - 1].count}</b></div></div>`;
   if (r.k === 'bsm') return `<div class="mrow bsm">${BASMALA.split(' ').map(w => `<span>${w}</span>`).join('')}</div>`;
   return `<div class="mrow ln${r.end ? ' end' : ''}">${r.t.map(t => `<span class="mw" data-s="${t.s}" data-a="${t.a}" data-w="${t.i}">${t.h}</span>`).join('')}</div>`;
 }

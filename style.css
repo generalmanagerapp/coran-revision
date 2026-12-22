@@ -550,8 +550,9 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 .cadre{position:relative;width:min(100%, calc(var(--mlh) * 7.59));aspect-ratio:1480/195;display:flex;align-items:center;justify-content:center;color:var(--ink)}
 .cadre::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:url(img/cadre-fin.png) center/100% 100% no-repeat;mask:url(img/cadre-fin.png) center/100% 100% no-repeat}
 .cadre span{position:relative;flex:none;font-size:calc(var(--mlh) * .5);line-height:2}
-.cadre b{position:absolute;top:50%;transform:translateY(-50%);width:7.5%;aspect-ratio:1;box-sizing:border-box;border:1px solid currentColor;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font:700 calc(var(--mlh) * .27)/1 Georgia,serif}
-.cadre .nr{right:1.4%}.cadre .nl{left:1.4%}
+.cadre b{position:absolute;top:50%;transform:translateY(-50%);width:10.8%;aspect-ratio:1;box-sizing:border-box;border:1px solid currentColor;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;font:700 calc(var(--mlh) * .26)/1 Georgia,serif}
+.cadre b small{font:400 calc(var(--mlh) * .24)/1.1 var(--ar)}
+.cadre .nr{right:0}.cadre .nl{left:0}
 .mushaf.pg.masked .mw{filter:blur(8px);opacity:.6}
 .mushaf.pg .anum{font-size:1.1em}
 #view-read.paged #readBox{border-radius:0;border:0;box-shadow:none;padding:0 8px;margin:0 -6px}
