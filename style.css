@@ -566,3 +566,44 @@ body.notabs .rdock{bottom:calc(env(safe-area-inset-bottom) + 16px)}
 
 .mbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px auto 0;max-width:220px}.mbar i{display:block;height:100%;background:var(--gold);transition:width .3s}
 .mastlist{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:46vh;overflow:auto}
+
+/* ---------- Espace Jeux (?embed=1&jeux=1) : charte du nouveau Dar Al Quran ---------- */
+@font-face{font-family:Figtree;src:url(fonts/figtree.woff2) format('woff2');font-weight:300 900;font-display:swap}
+[data-theme=luqman]{
+  --bg:#f5f3ef;--bg2:#fff;--surface2:#ebe8e1;--bg-img:none;--text:#1f1a2b;--text2:#4d4857;--text3:#6a6574;--line2:#e2ddd3;--line3:#cfc9bd;
+  --gold:#0d4a44;--on-gold:#fff;--card:#fff;--ink:#1f1a2b;--muted:#625d6c;--line:#e2ddd3;--opt:#f5f3ef;--tagbg:#e3eeec;--tagfg:#0d4a44;
+  --arc:#1f1a2b;--frc:#4d4857;--ar-list:#1f1a2b;--green:#1a8f5f;--good-bg:#dcf3e7;--good-fg:#0b5f3f;--btn:#0d4a44;
+  --r-card:20px;--r-opt:12px;--r-btn:12px;--card-shadow:0 1px 2px rgba(13,74,68,.06),0 8px 24px rgba(13,74,68,.08);--card-border:0;--opt-bw:1.5px;
+  --font:Figtree,system-ui,sans-serif;--font-title:Figtree,system-ui,sans-serif;
+}
+[data-theme=luqman] .chip{background:#e3eeec;border-color:transparent;color:#0d4a44}
+[data-theme=luqman] .chip.on{background:#0d4a44;border-color:#0d4a44;color:#fff}
+body.jeux .top{background:#0d4a44;color:#fff;border-radius:0 0 24px 24px;padding-bottom:16px;margin-bottom:10px}
+body.jeux .top .brand,body.jeux .top .brand-ar,body.jeux .top .session{color:#fff}
+body.jeux .top .brand{font-weight:800;font-size:20px}
+body.jeux .tabs [data-view=read]{display:none}
+body.jeux #modeBar{display:none}
+body.jeux.inhub #view-revise{display:none;overflow-y:auto}
+body.jeux.inhub #view-revise.active{display:block}
+body.inhub #deck,body.inhub #deckHint,body.inhub #weakBar{display:none}
+.playbar{display:flex;align-items:center;gap:12px;padding:2px 0 10px;flex-shrink:0}
+.playbar[hidden],.hub[hidden]{display:none}
+.playbar button{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 14px 0 8px;border:0;border-radius:12px;background:var(--tagbg);color:var(--tagfg);font:700 15px var(--font);cursor:pointer}
+.playbar button .ic{transform:rotate(180deg)}
+.playbar b{display:flex;align-items:center;gap:6px;font-size:16px}
+.hub{padding-bottom:12px}
+.hub h2{font:800 18px var(--font);margin:22px 2px 10px}
+.hsel{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--gold);color:var(--gold);font:700 15px var(--font);cursor:pointer;text-align:start}
+.hsel span{flex:1}
+.hbigs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.hbig{display:flex;align-items:center;gap:12px;min-height:76px;padding:12px 14px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--card-shadow);color:var(--ink);font-family:var(--font);text-align:start;cursor:pointer}
+.hbig.mix{grid-column:1/-1;background:#0d4a44;color:#fff}
+.hbig .ic{width:28px;height:28px;flex:none}
+.hbig b{display:block;font-size:17px;font-weight:800}
+.hbig small{font-size:13px;opacity:.85}
+.hgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hg{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px;border:0;border-radius:18px;background:var(--card);box-shadow:var(--card-shadow);color:var(--ink);font-family:var(--font);text-align:start;cursor:pointer}
+.hg i{display:flex;padding:8px;border-radius:12px;background:var(--tagbg);color:var(--tagfg);margin-bottom:4px}
+.hg i .ic{width:22px;height:22px}
+.hg b{font-size:15.5px;font-weight:700;line-height:1.25}
+.hg small{font-size:13px;line-height:1.35;color:var(--muted)}

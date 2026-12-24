@@ -1,11 +1,12 @@
 /* Muraja'a — cartes de révision (QCM, récitation, audio, suivi) */
 'use strict';
 
-const VERSION = '2.33.0';
+const VERSION = '2.34.0';
 /* ---------- Comptes (prénom + code rapide, sur cet appareil) ---------- */
 const ACC_KEY = 'murajaa_accounts', SES_KEY = 'murajaa_session';
 const accounts = () => { try { return JSON.parse(localStorage.getItem(ACC_KEY)) || []; } catch (e) { return []; } };
 const EMBED = new URLSearchParams(location.search).get('embed') === '1';   // ouvert depuis l'appli d'un partenaire : pas de connexion
+const JEUX = EMBED && new URLSearchParams(location.search).get('jeux') === '1';   // espace « Jeux » pour une appli partenaire
 if (EMBED && !accounts().some(a => a.id === 'embed')) { try { localStorage.setItem(ACC_KEY, JSON.stringify([...accounts(), { id: 'embed', name: 'Élève', key: 'coranRevision_embed', pin: '', cl: '' }])); } catch (e) {} }
 const ME = accounts().find(a => a.id === (EMBED ? 'embed' : localStorage.getItem(SES_KEY))) || null;
 const STORE_KEY = ME ? ME.key : 'coranRevision_v1';
@@ -76,18 +77,19 @@ const THEMES = {
   oled:      { name: 'Noir OLED',      sw: ['#000000', '#0d0d0d', '#7dff9b'], meta: '#000000', font: 'Inter:wght@400;600&family=JetBrains+Mono:wght@500;700' },
 };
 function applyTheme() {
-  const t = EMBED ? 'daralquran' : THEMES[S.settings.theme] ? S.settings.theme : 'emeraude', th = EMBED ? { meta: '#0b3430' } : THEMES[t];
+  const t = JEUX ? 'luqman' : EMBED ? 'daralquran' : THEMES[S.settings.theme] ? S.settings.theme : 'emeraude', th = JEUX ? { meta: '#0d4a44' } : EMBED ? { meta: '#0b3430' } : THEMES[t];
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name=theme-color]').setAttribute('content', th.meta);
   let l = document.getElementById('themeFont');
   if (th.font) {
-    if (!l) { l = document.createElement('link'); l.id = 'themeFont'; l.rel = 'stylesheet'; document.head.appendChild(l); }
+    if (!l) { l = document.createElement('link'); l.id = 'themeFont'; l.rel = 'stylesheet'; l.crossOrigin = 'anonymous'; document.head.appendChild(l); }
     l.href = `https://fonts.googleapis.com/css2?family=${th.font}&display=swap`;
   } else if (l) l.remove();
 }
 Object.assign(ICONS, {
   'user': '<path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" /><path d="M6 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2" />',
   'logout': '<path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /><path d="M9 12h12l-3 -3" /><path d="M18 15l3 -3" />',
+  'plus': '<path d="M12 5l0 14" /><path d="M5 12l14 0" />',
   'wifi-off': '<path d="M12 18l.01 0" /><path d="M9.172 15.172a4 4 0 0 1 5.656 0" /><path d="M6.343 12.343a7.963 7.963 0 0 1 3.864 -2.14m4.163 .155a7.965 7.965 0 0 1 3.287 2" /><path d="M3.515 9.515a12 12 0 0 1 3.544 -2.455m3.101 -.92a12 12 0 0 1 10.325 3.374" /><path d="M3 3l18 18" />',
   'bell': '<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6" /><path d="M9 17v1a3 3 0 0 0 6 0v-1" />',
   'hash': '<path d="M5 9l14 0" /><path d="M5 15l14 0" /><path d="M11 4l-4 16" /><path d="M17 4l-4 16" />',
@@ -116,8 +118,40 @@ if (!RECITERS[S.settings.reciter]) S.settings.reciter = 'Alafasy_128kbps';
 if (!S.srsV2) { for (const k in S.srs) { const r = S.srs[k]; if (r.b > 0) r.b = Math.max(1, r.b - 1); } S.srsV2 = 1; }
 if (S.ranges) { S.iv = S.iv || {}; for (const k in S.ranges) S.iv[k] = [S.ranges[k]]; delete S.ranges; }
 function load() {
-  try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d) { const def = defaultState(); return { ...def, ...d, modes: { ...def.modes, ...d.modes }, settings: { ...def.settings, ...d.settings } }; } } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem(STORE_KEY)); if (d) return cleanState(d); } catch (e) {}
   return defaultState();
+}
+// Une sauvegarde peut venir d'un code collé ou d'un fichier : on ne garde que des valeurs du bon type (jamais de texte libre affiché)
+function cleanState(d) {
+  const def = defaultState(), obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {}, num = (x, v = 0) => typeof x === 'number' && isFinite(x) ? x : v;
+  const int = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi, date = x => /^\d{4}-\d\d-\d\d$/.test(x), arr = x => Array.isArray(x) ? x : [], isS = x => int(x, 1, 114);
+  const map = (o, okK, f) => { const r = {}; for (const [k, v] of Object.entries(obj(o))) if (okK(k)) r[k] = f(v); return r; };
+  const st = obj(d.settings), se = { ...def.settings }, T = { ...def.settings, readS: 1, mushaf: false, pathSize: 5, pathPass: 90 };
+  for (const k in T) if (typeof st[k] === typeof T[k]) se[k] = st[k];
+  if (!/^\d\d:\d\d$/.test(se.remindAt)) se.remindAt = '20:00';
+  if (!isS(se.readS)) delete se.readS;
+  if (!THEMES[se.theme]) se.theme = def.settings.theme;
+  if (!['facile', 'normal', 'difficile'].includes(se.level)) se.level = 'normal';
+  if (!['mix', 'suite', 'fin'].includes(se.reciteType)) se.reciteType = 'mix';
+  if (!RECITERS[se.reciter]) se.reciter = def.settings.reciter;
+  if (['sel', 'order', 'reverse', 'custom', 'classic'].includes(st.pathKind)) se.pathKind = st.pathKind;
+  if (Array.isArray(st.pathRanges)) se.pathRanges = st.pathRanges.filter(r => Array.isArray(r) && isS(r[0]) && isS(r[1])).map(r => [r[0], r[1]]);
+  const vk = k => /^\d{1,3}:\d{1,3}$/.test(k), sk = k => /^\d{1,3}$/.test(k), cnt = v => ({ n: num(obj(v).n), ok: num(obj(v).ok) });
+  const iv = map(d.iv, sk, l => arr(l).filter(r => Array.isArray(r) && int(r[0], 1, 286) && int(r[1], 1, 286)).map(r => [r[0], r[1]])); for (const k in iv) if (!iv[k].length) delete iv[k];
+  const out = { ...def, settings: se, modes: { ...def.modes }, selected: [...new Set(arr(d.selected).filter(isS))].sort((a, b) => a - b), iv,
+    current: ['mix', 'defi', 'mast'].includes(d.current) || MODES[d.current] ? d.current : 'mix', best: num(d.best), total: cnt(d.total),
+    srs: map(d.srs, vk, r => ({ b: Math.max(0, Math.min(SRS_STEPS.length - 1, num(obj(r).b))), n: num(obj(r).n), k: num(obj(r).k), d: num(obj(r).d) })),
+    days: map(d.days, date, v => num(v)), surah: map(d.surah, sk, cnt), goalDone: map(d.goalDone, date, () => 1),
+    mast: map(d.mast, sk, v => ({ c: num(obj(v).c), d: date(obj(v).d) ? v.d : '', h: num(obj(v).h) })), recentIds: arr(d.recentIds).filter(x => int(x, 0, 6235)) };
+  for (const k in def.modes) if (typeof obj(d.modes)[k] === 'boolean') out.modes[k] = d.modes[k];
+  if (d.srsV2) out.srsV2 = 1;
+  if (d.ranges && !d.iv) out.iv = map(d.ranges, sk, r => [r]);
+  for (const k of ['_u', '_r']) if (num(d[k])) out[k] = d[k];
+  for (const k of ['lastBackup', 'lastOpening']) if (date(d[k])) out[k] = d[k];
+  const ot = obj(d.okToday); if (date(ot.d)) out.okToday = { d: ot.d, ids: arr(ot.ids).filter(x => int(x, 0, 6235)) };
+  const P = obj(d.path);
+  if (isS(P.s) && int(P.size, 1, 50) && int(P.bi, 0, 286) && int(P.st, 0, 4)) { const seq = arr(P.seq).filter(isS); out.path = { s: P.s, seq: seq.length ? seq : [P.s], k: int(P.k, 0, 113) ? P.k : 0, size: P.size, bi: P.bi, st: P.st, hist: arr(P.hist).filter(x => x === 0 || x === .5 || x === 1), active: !!P.active, done: !!P.done }; }
+  return out;
 }
 const save = keep => { if (!ME) return; if (!keep) S._u = Date.now(); localStorage.setItem(STORE_KEY, JSON.stringify(S)); if (typeof schedFb === 'function') schedFb(); };
 applyTheme();
@@ -500,6 +534,7 @@ function buildQuestion(mode) {
       const x = pickTarget(a => a.tk.length >= 4 && a.tk.length <= 20); if (!x) return null;
       const alt = altWord(x); if (!alt) return null;
       const words = x.tk.slice(); words[alt.i] = alt.word;
+      if (SAME.has(words.map(norm).join(' '))) return null;   // le verset modifié existe vraiment ailleurs
       return { mode, target: x, prompt: 'Un mot a été remplacé : touche-le', errWords: words, bad: alt.i };
     }
     case 'faux': {
@@ -527,9 +562,8 @@ function buildQuestion(mode) {
     case 'intrus': {
       const x = pickTarget(() => true); if (!x) return null;
       const keys = new Set([tkey(x)]);
-      const same = shuffle(POOL.filter(a => a.s === x.s && a.id !== x.id && !keys.has(tkey(a)))).slice(0, 2); if (same.length < 2) return null;
-      same.forEach(a => keys.add(tkey(a)));
-      const cands = [...(S.settings.pieges ? similar(x, 10) : []), ...shuffle(POOL), ...shuffle(AYAS).slice(0, 60)].filter(a => a.s !== x.s && !keys.has(tkey(a)));
+      const same = []; for (const a of shuffle(POOL.filter(a => a.s === x.s && a.id !== x.id))) { if (same.length === 2) break; if (!keys.has(tkey(a))) { keys.add(tkey(a)); same.push(a); } } if (same.length < 2) return null;
+      const cands = [...(S.settings.pieges ? similar(x, 10) : []), ...shuffle(POOL), ...shuffle(AYAS).slice(0, 60)].filter(a => a.s !== x.s && !keys.has(tkey(a)) && !sameText(a).some(y => y.s === x.s));
       const intr = cands[0]; if (!intr) return null;
       const items = shuffle([x, ...same, intr]), labels = distinctPrefixes(items.map(o => o.tk));
       return { mode, target: x, revealAya: intr, prompt: `Quel verset n’est PAS de la sourate ${esc(surahName(x.s))} ?`, opts: items.map((o, i) => ({ html: labels[i], good: o === intr })) };
@@ -718,7 +752,7 @@ function enabledModes() { return Object.keys(MODES).filter(m => S.modes[m]); }
 
 function renderModeBar() {
   const list = [['mix', `${ic('arrows-shuffle')} Mix (${enabledModes().length})`], ['defi', `${ic('stopwatch')} Défi 60 s`], ['mast', `${ic('target-arrow')} Maîtrise`], ...enabledModes().map(m => [m, ic(MODES[m].icon) + ' ' + MODES[m].label])];
-  if (S.current !== 'mix' && S.current !== 'defi' && S.current !== 'mast' && !S.modes[S.current]) S.current = 'mix';
+  if (S.current !== 'mix' && S.current !== 'defi' && S.current !== 'mast' && !S.modes[S.current] && !JEUX) S.current = 'mix';
   $('#modeBar').innerHTML = `<button class="chip pick" data-pick>${ic('adjustments-horizontal')} Exercices</button>` + list.map(([k, l]) => `<button class="chip ${S.current === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('');
   updateSession();
 }
@@ -803,8 +837,25 @@ function endMast() {
   $('#deckHint').textContent = '';
 }
 
+/* Espace Jeux : tous les jeux sur un écran, on touche, ça démarre */
+let hubOn = JEUX;
+function renderHub() {
+  const h = $('#hub'); if (!h) return;
+  document.body.classList.toggle('jeux', JEUX); document.body.classList.toggle('inhub', hubOn);
+  h.hidden = !hubOn; $('#playBar').hidden = !JEUX || hubOn;
+  const cur = S.current === 'mix' ? ['arrows-shuffle', 'Mix'] : S.current === 'defi' ? ['stopwatch', 'Défi 60 s'] : S.current === 'mast' ? ['target-arrow', 'Maîtrise'] : [MODES[S.current].icon, MODES[S.current].label];
+  if (JEUX) $('.tabs [data-view=revise]').lastChild.textContent = 'Jeux';
+  if (JEUX) $('#playBar').innerHTML = `<button data-hub aria-label="Retour aux jeux">${ic('chevron-right')} Jeux</button><b>${ic(cur[0])} ${cur[1]}</b>`;
+  if (!hubOn) return;
+  const n = S.selected.length, big = (k, icon, t, d) => `<button class="hbig ${k}" data-play-mode="${k}">${ic(icon)}<span><b>${t}</b><small>${d}</small></span></button>`;
+  h.innerHTML = `<button class="hsel" data-goto="surahs">${ic('list-check')}<span>${n ? `${n} sourate${n > 1 ? 's' : ''} · ${selPool().length} versets` : 'Choisis les sourates que tu connais'}</span>${ic('chevron-right')}</button>
+    <div class="hbigs">${big('mix', 'arrows-shuffle', 'Mix', 'Tous les jeux mélangés')}${big('defi', 'stopwatch', 'Défi 60 s', `Record : ${S.best || 0}`)}${big('mast', 'target-arrow', 'Maîtrise', `${Object.keys(S.mast || {}).length} sourate${Object.keys(S.mast || {}).length > 1 ? 's' : ''} maîtrisée${Object.keys(S.mast || {}).length > 1 ? 's' : ''}`)}</div>
+    ${Object.entries(GROUPS).map(([g, gl]) => `<h2>${gl}</h2><div class="hgrid">${Object.entries(MODES).filter(([, m]) => m.g === g).map(([k, m]) => `<button class="hg" data-play-mode="${k}"><i>${ic(m.icon)}</i><b>${m.label}</b><small>${m.d}</small></button>`).join('')}</div>`).join('')}`;
+}
 function newCard() {
   stopAudio();
+  if (mast && (mast.ok >= MAST_N || mast.hearts <= 0)) return endMast();
+  if (S.current === 'defi' && !chall && !mast && !pathView && S.selected.length) return challengeIntro();
   const deck = $('#deck');
   deck.innerHTML = '';
   if (!S.selected.length && !pathView) {
@@ -951,6 +1002,11 @@ function revealBlock(t, q) {
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.goto) return showView(b.dataset.goto);
+  if (b.hasAttribute('data-hub')) { hubOn = true; stopAudio(); if (mast) stopMast(); if (chall) { clearInterval(chall.timer); chall = null; } currentCard = null; $('#deck').innerHTML = ''; $('#deckHint').textContent = ''; $('#view-revise').scrollTop = 0; return renderHub(); }
+  if (b.dataset.playMode) {
+    if (!S.selected.length) return showView('surahs');
+    S.current = b.dataset.playMode; save(); hubOn = false; $('#view-revise').scrollTop = 0; renderHub(); renderModeBar(); return S.current === 'defi' ? challengeIntro() : S.current === 'mast' ? mastIntro() : newCard();
+  }
   if (b.dataset.playseq) { const [s, a, n] = b.dataset.playseq.split(':').map(Number); return playSeq(Array.from({ length: n }, (_, k) => aya(s, a + k))); }
   if (b.dataset.play) { const [s, a] = b.dataset.play.split(':').map(Number); return play(aya(s, a)); }
   if (b.hasAttribute('data-pick')) return openPicker();
@@ -1112,7 +1168,7 @@ function revealRecite(c) {
   if (userActed) play(c.q.target);
 }
 const selfButtons = () => `<div class="btnrow"><button class="btn ko" data-self="ko">${ic('x')} Raté</button><button class="btn mid" data-self="mid">${ic('alert-circle')} Hésité</button><button class="btn ok" data-self="ok">${ic('check')} Su</button></div>`;
-function finishSelf(c, g) { if (c.graded) return; c.graded = true; grade(c.q.target, g); }
+function finishSelf(c, g) { if (c.graded) return; c.graded = true; grade(c.q.target, g); pathRecord(g); }
 
 /* Swipe */
 function attachSwipe(c) {
@@ -1380,11 +1436,11 @@ function renderPath() {
   const rg = S.settings.pathRanges && S.settings.pathRanges.length ? S.settings.pathRanges : [[1, 1]];
   const opts = v => SURAHS.map(s => `<option value="${s.i}" ${s.i === v ? 'selected' : ''}>${s.i}. ${esc(s.tr)}</option>`).join('');
   const seq = pathSeqFor(kind);
-  const chip = (k, l) => `<button class="chip ${kind === k ? 'on' : ''}" data-pk="${k}">${l}</button>`;
+  const chip = (k, l) => `<button class="chip ${kind === k ? 'on' : ''}" data-pkind="${k}">${l}</button>`;
   el.innerHTML = `<b>${ic('route')} Parcours</b><p class="muted">On apprend par blocs de versets, étape après étape, jusqu'à la fin.</p>
     <div class="pchips">${chip('sel', `Mes cochées (${S.selected.length})`)}${chip('order', 'Dans l’ordre')}${chip('reverse', 'À l’envers')}${chip('custom', 'Sur mesure')}</div>
     ${kind === 'custom' ? `<div class="pranges">${rg.map((r, n) => `<div class="prange"><div class="prh"><b>${n + 1}</b> De la sourate${rg.length > 1 ? `<button class="prx" data-rdel="${n}" aria-label="Retirer">${ic('x')}</button>` : ''}</div>
-      <div class="prsel"><select data-ri="${n}" data-rj="0">${opts(r[0])}</select><span>à</span><select data-ri="${n}" data-rj="1">${opts(r[1])}</select></div>
+      <div class="prsel"><select data-ri="${n}" data-rj="0" aria-label="Première sourate">${opts(r[0])}</select><span>à</span><select data-ri="${n}" data-rj="1" aria-label="Dernière sourate">${opts(r[1])}</select></div>
       ${r[0] > r[1] ? `<small>Dans l'ordre inverse (${r[0]} vers ${r[1]})</small>` : ''}</div>`).join('')}
       <button class="btn light" data-radd>${ic('plus')} Ajouter une plage</button></div>` : ''}
     <div class="porder"><small>Ordre final · ${seq.length} sourate${seq.length > 1 ? 's' : ''}</small><div>${seq.length ? esc(seqText(seq)) : 'Coche d’abord des sourates (onglet Sourates)'}</div></div>
@@ -1434,8 +1490,8 @@ document.addEventListener('change', e => {
   }
 });
 document.addEventListener('click', e => {
-  const pk = e.target.closest('[data-pk]');
-  if (pk) { S.settings.pathSize = +$('#pathSize').value; S.settings.pathPass = +$('#pathPass').value; S.settings.pathKind = pk.dataset.pk; save(); return renderPath(); }
+  const pk = e.target.closest('[data-pkind]');
+  if (pk) { S.settings.pathSize = +$('#pathSize').value; S.settings.pathPass = +$('#pathPass').value; S.settings.pathKind = pk.dataset.pkind; save(); return renderPath(); }
   if (e.target.closest('[data-radd]')) { const rg = S.settings.pathRanges || [[1, 1]]; const l = rg[rg.length - 1]; S.settings.pathRanges = [...rg, [Math.min(114, Math.max(l[0], l[1]) + 1), Math.min(114, Math.max(l[0], l[1]) + 1)]]; save(); return renderPath(); }
   const rd = e.target.closest('[data-rdel]');
   if (rd) { S.settings.pathRanges = (S.settings.pathRanges || []).filter((_, n) => n !== +rd.dataset.rdel); save(); return renderPath(); }
@@ -1452,13 +1508,14 @@ function renderSettings() {
   const chk = (key, label, sub, extra = '') => `<label><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><input type="checkbox" data-set="${key}" ${st[key] ? 'checked' : ''} ${extra}></label>`;
   const nMod = enabledModes().length, total = Object.keys(MODES).length;
   $('#settingsBox').innerHTML = `<div class="secs">
-  ${sec('account', 'user', 'Compte', esc(ME ? ME.name : ''),
+  ${EMBED ? '' : sec('account', 'user', 'Compte', esc(ME ? ME.name : ''),
     `<div class="set" style="padding:12px"><b>Synchronisation en ligne</b>
      ${ME && ME.cl ? `<p class="muted" id="fbInfo" style="margin:8px 0">…</p><div class="btnrow" style="margin:0"><button class="btn gold" id="fbNow">${ic('refresh')} Synchroniser maintenant</button></div>`
      : `<p class="muted" style="margin:8px 0">Retrouve ta progression sur un autre téléphone : crée le même prénom + code là-bas.</p><div class="btnrow" style="margin:0"><button class="btn gold" id="fbOn">Activer</button></div>`}</div>
-     <div class="set"><button class="btn light" data-logout>${ic('logout')} Se déconnecter</button></div>`)}
-  ${sec('look', 'palette', 'Apparence', (THEMES[st.theme] || THEMES.emeraude).name,
-    `<div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button class="theme ${st.theme === k ? 'on' : ''}" data-theme-pick="${k}"><span class="sw">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${t.name}</button>`).join('')}</div>
+     <div class="set"><button class="btn light" data-logout>${ic('logout')} Se déconnecter</button></div>
+     <button class="danger" data-delacc>Supprimer mon compte et ma progression</button>`)}
+  ${sec('look', 'palette', 'Apparence', EMBED ? 'Traduction, tajwid, taille du texte' : (THEMES[st.theme] || THEMES.emeraude).name,
+    `${EMBED ? '' : `<div class="themes">${Object.entries(THEMES).map(([k, t]) => `<button class="theme ${st.theme === k ? 'on' : ''}" data-theme-pick="${k}"><span class="sw">${t.sw.map(c => `<i style="background:${c}"></i>`).join('')}</span>${t.name}</button>`).join('')}</div>`}
      <div class="set">${chk('trad', 'Traduction française', 'Hamidullah')}
      ${chk('tajweed', 'Couleurs du tajwid', 'Sur les versets affichés en entier')}
      <details class="tjleg"><summary>Légende des couleurs</summary>${[['h', 'Lettres muettes (hamzat wasl, lam solaire, silencieuses)'], ['n', 'Madd normal (2)'], ['p', 'Madd permis (2, 4 ou 6)'], ['o', 'Madd obligatoire (4-5)'], ['m', 'Madd nécessaire (6)'], ['q', 'Qalqala'], ['f', 'Ikhfa'], ['c', 'Ikhfa labial'], ['g', 'Ghunna'], ['a', 'Idgham avec ghunna'], ['u', 'Idgham sans ghunna'], ['w', 'Idgham labial'], ['i', 'Iqlab'], ['d', 'Idgham mutajanisayn / mutaqaribayn']].map(([k, l]) => `<div><span class="tj-${k} tjdot">●</span> ${l}</div>`).join('')}</details>
@@ -1493,7 +1550,7 @@ function renderSettings() {
   ${sec('data', 'trash', 'Données', 'Réinitialiser le suivi',
     `<button class="danger" data-reset>Réinitialiser le suivi (garder les sourates)</button>`)}
   </div>
-  <div class="foot">Texte arabe uthmani (Hafs, Complexe du Roi Fahd) · traduction Muhammad Hamidullah (comme quran.com/fr) · audio everyayah.com<br><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--gold)">Confidentialité</a> · Version ${VERSION}</div>`;
+  <div class="foot">Texte arabe uthmani (Hafs, Complexe du Roi Fahd) · traduction Muhammad Hamidullah (comme quran.com/fr) · audio everyayah.com<br>Mot par mot, phonétique et couleurs du tajwid : faits automatiquement, pas encore relus par un savant<br><a href="privacy.html" target="_blank" rel="noopener" style="color:var(--gold)">Confidentialité</a> · Version ${VERSION}</div>`;
   offlineInfo(); fbInfo();
   $$('#settingsBox details').forEach(d => d.addEventListener('toggle', () => { d.open ? openSec.add(d.dataset.sec) : openSec.delete(d.dataset.sec); }));
 }
@@ -1508,7 +1565,8 @@ $('#settingsBox').addEventListener('change', e => {
 });
 $('#settingsBox').addEventListener('click', e => {
   if (e.target.closest('[data-logout]')) { localStorage.removeItem(SES_KEY); location.reload(); return; }
-  if (e.target.closest('#fbNow')) return fbSyncNow();
+  if (e.target.closest('[data-delacc]')) return deleteAccount();
+  if (e.target.closest('#fbNow')) return fbSyncNow(true);
   if (e.target.closest('#fbOn')) return fbEnable();
   if (e.target.closest('[data-export]')) return exportData();
   if (e.target.closest('[data-copycode]')) return copyCode();
@@ -1521,7 +1579,7 @@ $('#settingsBox').addEventListener('click', e => {
   if (tp) { S.settings.theme = tp.dataset.themePick; save(); applyTheme(); renderSettings(); return; }
   if (!e.target.hasAttribute('data-reset')) return;
   if (!confirm('Effacer tout le suivi de révision ?')) return;
-  Object.assign(S, { srs: {}, days: {}, surah: {}, total: { n: 0, ok: 0 } }); save(); renderSettings();
+  Object.assign(S, { srs: {}, days: {}, surah: {}, total: { n: 0, ok: 0 }, best: 0, mast: {}, goalDone: {}, okToday: null, recentIds: [], path: null, _r: Date.now() }); recent.length = 0; pathOn = false; save(); renderSettings();
 });
 
 
@@ -1579,13 +1637,12 @@ function pasteCode() {
   try {
     const j = JSON.parse(decodeURIComponent(escape(atob(c.trim())))); if (j.app !== 'muraja-a' || !j.data) throw 0;
     if (!confirm('Remplacer ta progression actuelle par ce code ?')) return;
-    const def = defaultState(); S = { ...def, ...j.data, modes: { ...def.modes, ...j.data.modes }, settings: { ...def.settings, ...j.data.settings } };
-    save(); applyTheme(); applyScale(); buildPool(); renderSettings(); renderModeBar(); toast('Progression restaurée');
+    applyData(j.data); renderSettings(); toast('Progression restaurée');
   } catch (e) { toast('Code invalide'); }
 }
 
 function applyData(d, keep) {
-  const def = defaultState(); S = { ...def, ...d, modes: { ...def.modes, ...d.modes }, settings: { ...def.settings, ...d.settings } };
+  S = cleanState(d);
   pathOn = !!(S.path && S.path.active); save(keep); applyTheme(); applyScale(); buildPool(); renderModeBar(); if (currentCard) newCard();
 }
 
@@ -1611,27 +1668,58 @@ async function fbInit() {
   const app = A.initializeApp(FBCFG);
   FB = { Au, F, auth: Au.getAuth(app), db: F.getFirestore(app) }; return FB;
 }
-async function fbUser() {
-  const f = await fbInit(); const { e, p } = ME.cl;
+async function fbUser(cl = ME.cl, create = true) {   // sans création : renvoie null si le compte n'existe pas en ligne
+  const f = await fbInit(), { e, p } = cl;
   if (f.auth.currentUser && f.auth.currentUser.email === e) return f;
   try { await f.Au.signInWithEmailAndPassword(f.auth, e, p); }
   catch (er) {
     if (!/user-not-found|invalid-credential|invalid-login/.test(er.code || '')) throw er;
+    if (!create) return null;
     await f.Au.createUserWithEmailAndPassword(f.auth, e, p);
   }
   return f;
 }
-const fbStamp = () => { const a = accounts(), i = a.findIndex(x => x.id === ME.id); if (i >= 0) { a[i].fbLast = ME.fbLast = Date.now(); localStorage.setItem(ACC_KEY, JSON.stringify(a)); } };
-async function fbPush() {
-  if (!ME || !ME.cl || !navigator.onLine) return false;
-  try {
-    const f = await fbUser(); if (!S._u) { S._u = Date.now(); save(true); }
-    await f.F.setDoc(f.F.doc(f.db, 'users', f.auth.currentUser.uid), { u: S._u, d: JSON.stringify(S) });
-    window._fDirty = false; fbStamp(); fbSet('ok'); return true;
-  } catch (e) { fbSet('err', e.code || e.message || e); return false; }
+const fbRef = f => f.F.doc(f.db, 'users', f.auth.currentUser.uid);
+// Ce prénom + code existe déjà en ligne ? { n, sel } si oui, null si non, undefined si on n'a pas pu vérifier
+async function fbProbe(cl) {
+  if (!navigator.onLine) return undefined;
+  const look = (async () => {
+    const f = await fbUser(cl, false); if (!f) return null;
+    const x = await f.F.getDoc(fbRef(f)); if (!x.exists() || !x.data().u) return null;
+    const d = cleanState(JSON.parse(x.data().d)); return { n: d.total.n, sel: d.selected.length };
+  })();
+  try { return await Promise.race([look, new Promise(r => setTimeout(r, 7000))]); } catch (e) { return undefined; }
 }
-function schedFb() { if (!ME || !ME.cl) return; window._fDirty = true; clearTimeout(window._fT); window._fT = setTimeout(fbPush, 15000); }
-// au démarrage : on compare avec la version en ligne, la plus récente gagne
+const accSet = o => { const a = accounts(), i = a.findIndex(x => x.id === ME.id); Object.assign(ME, o); if (i >= 0) { Object.assign(a[i], o); localStorage.setItem(ACC_KEY, JSON.stringify(a)); } };
+// Deux versions différentes (2 téléphones) : on garde le meilleur des deux au lieu d'écraser
+function mergeState(a, b) {
+  const [nw, old] = (a._u || 0) >= (b._u || 0) ? [a, b] : [b, a], out = { ...old, ...nw };
+  const keys = (x, y) => [...new Set([...Object.keys(x || {}), ...Object.keys(y || {})])];
+  const best = (x, y, f) => { const r = {}; for (const k of keys(x, y)) r[k] = !(x || {})[k] ? y[k] : !(y || {})[k] ? x[k] : f(x[k], y[k]); return r; };
+  const more = (p, q) => (p.n || 0) > (q.n || 0) ? p : (q.n || 0) > (p.n || 0) ? q : (p.d || 0) >= (q.d || 0) ? p : q;
+  if ((nw._r || 0) !== (old._r || 0)) {   // l'un des deux a été réinitialisé : son suivi fait foi
+    const r = (nw._r || 0) > (old._r || 0) ? nw : old; for (const k of ['srs', 'days', 'surah', 'total', 'best', 'mast', 'goalDone', 'okToday', 'path', '_r']) out[k] = r[k];
+  } else {
+    out.srs = best(nw.srs, old.srs, more); out.surah = best(nw.surah, old.surah, more); out.days = best(nw.days, old.days, Math.max);
+    out.total = more(nw.total || { n: 0 }, old.total || { n: 0 }); out.best = Math.max(nw.best || 0, old.best || 0);
+    out.goalDone = { ...old.goalDone, ...nw.goalDone }; out.mast = best(nw.mast, old.mast, (p, q) => (p.c || 0) >= (q.c || 0) ? p : q);
+    out.path = nw.path || old.path;
+  }
+  out.selected = [...new Set([...nw.selected, ...old.selected])]; out.iv = {};
+  for (const s of out.selected) { const l = [nw, old].filter(x => x.selected.includes(s)).map(x => (x.iv || {})[s]); if (l.every(Boolean)) out.iv[s] = l.flat(); }
+  out._u = Date.now(); return cleanState(out);
+}
+// Remplace l'état sans casser la question en cours
+function takeState(d) {
+  const had = S.selected.length; S = cleanState(d); pathOn = !!(S.path && S.path.active);
+  if (ME) localStorage.setItem(STORE_KEY, JSON.stringify(S));
+  for (const s in S.iv) setIv(+s, S.iv[s]);
+  applyTheme(); applyScale(); buildPool(); renderModeBar();
+  if (curView === 'surahs') renderSurahs(); else if (curView === 'stats') renderStats(); else if (curView === 'settings') renderSettings();
+  else if (curView === 'path' && !pathPend) showView('path'); else if (curView === 'revise' && !had && !mast && !chall) newCard();
+}
+function schedFb() { if (EMBED || !ME || !ME.cl) return; window._fDirty = true; clearTimeout(window._fT); window._fT = setTimeout(() => fbSyncNow(), 15000); }
+// Lit la version en ligne, compare, puis écrit (en une seule transaction)
 async function fbSyncNow(manual) {
   if (EMBED || !ME || !ME.cl) return;
   if (!navigator.onLine) { if (manual) toast('Pas de connexion'); return; }
@@ -1639,27 +1727,61 @@ async function fbSyncNow(manual) {
   return fbBusy = (async () => {
     fbSet('run');
     try {
-      const f = await fbUser(), ref = f.F.doc(f.db, 'users', f.auth.currentUser.uid), snap = await f.F.getDoc(ref);
-      const pristine = !S.total.n && !S.selected.length, loc = S._u || 0;
-      if (snap.exists()) {
-        const r = snap.data(), d = JSON.parse(r.d);
-        if (r.u > loc || (pristine && r.u)) { applyData(d, true); S._u = r.u; save(true); fbStamp(); fbSet('ok'); toast('Progression retrouvée'); renderSettings(); return; }
-        if (r.u === loc) { fbStamp(); fbSet('ok'); if (manual) toast('Déjà à jour'); return; }
+      const f = await fbUser(), ref = fbRef(f);
+      if (!ME.fbLast && !ME.mine) {   // 1re synchro : si ce prénom + code est déjà pris, on demande
+        const x = await f.F.getDoc(ref);
+        if (x.exists() && x.data().u) {
+          const n = cleanState(JSON.parse(x.data().d)).total.n;
+          if (!confirm(`Un compte « ${ME.name} » avec le même code existe déjà en ligne (${n} cartes faites). C’est toi ?`)) {
+            accSet({ cl: '' }); await f.Au.signOut(f.auth); toast('Ta progression reste sur ce téléphone, sans synchro'); if (curView === 'settings') renderSettings(); return;
+          }
+        }
+        accSet({ mine: 1 });
       }
-      await fbPush(); if (manual) toast('Synchronisé');
+      let u0, got, wrote;
+      await f.F.runTransaction(f.db, async tx => {
+        const x = await tx.get(ref), r = x.exists() && x.data().u ? x.data() : null, base = ME.fbU || 0;
+        if (!S._u) S._u = Date.now(); u0 = S._u; got = wrote = null;
+        const put = d => { wrote = d._u; tx.set(ref, { u: d._u, d: JSON.stringify(d) }); };
+        if (!r) return put(S);
+        if (r.u === u0) { wrote = u0; return; }
+        const rd = { ...JSON.parse(r.d), _u: r.u }, pristine = !S.total.n && !S.selected.length;
+        if (pristine || (r.u !== base && base && u0 === base)) { got = rd; return; }   // rien de nouveau ici : on prend la version en ligne
+        if (r.u === base) return put(S);                                               // rien de nouveau en ligne : on envoie la nôtre
+        got = mergeState(S, cleanState(rd)); put(got);                                  // les deux ont bougé : on fusionne
+      });
+      const moved = S._u !== u0;   // tu as répondu pendant l'échange
+      if (got) { accSet({ fbU: got._u }); takeState(moved ? mergeState(S, cleanState(got)) : got); if (moved) schedFb(); toast('Progression synchronisée'); }
+      else { accSet({ fbU: wrote }); if (manual) toast('À jour'); }
+      if (!moved) window._fDirty = false;
+      accSet({ fbLast: Date.now() }); fbSet('ok');
     } catch (e) { fbSet('err', e.code || e.message || e); if (manual) toast('Échec de la synchro'); }
     finally { fbBusy = null; }
   })();
+}
+async function deleteAccount() {
+  if (!confirm(`Supprimer le compte « ${ME.name} » ? Toute la progression sera effacée sur ce téléphone${ME.cl ? ' et en ligne' : ''}. C’est définitif.`)) return;
+  if (ME.cl) {
+    if (!navigator.onLine) return toast('Il faut internet pour effacer aussi la copie en ligne');
+    try {
+      clearTimeout(window._fT); if (fbBusy) await fbBusy;
+      const f = await fbUser(ME.cl, false);
+      if (f) { const ref = fbRef(f); try { await f.F.deleteDoc(ref); } catch (e) { await f.F.setDoc(ref, { u: 0, d: '{}' }); } await f.Au.deleteUser(f.auth.currentUser); }
+    } catch (e) { return toast('Suppression en ligne impossible pour l’instant, réessaie plus tard'); }
+  }
+  const a = accounts().filter(x => x.id !== ME.id), k = STORE_KEY;
+  localStorage.setItem(ACC_KEY, JSON.stringify(a)); localStorage.removeItem(SES_KEY); localStorage.removeItem(k); location.reload();
 }
 async function fbEnable() {
   if (EMBED) return;
   const pin = (prompt('Entre ton code à 4 chiffres pour activer la synchro') || '').trim(); if (!pin) return;
   if (await hashPin(pin, ME.id) !== ME.pin) return toast('Code incorrect');
-  const a = accounts(), i = a.findIndex(x => x.id === ME.id); a[i].cl = ME.cl = clFor(ME.name, pin);
+  const a = accounts(), i = a.findIndex(x => x.id === ME.id); a[i].cl = ME.cl = clFor(ME.name, pin); a[i].mine = ME.mine = 0; a[i].fbLast = ME.fbLast = 0;
   localStorage.setItem(ACC_KEY, JSON.stringify(a)); renderSettings(); fbSyncNow(true);
 }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && window._fDirty) fbPush(); });
-addEventListener('online', () => { if (window._fDirty) fbPush(); });
+// en quittant : on envoie ; en revenant : on regarde si un autre téléphone a avancé
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' ? window._fDirty : AYAS.length && Date.now() - ((ME && ME.fbLast) || 0) > 60000) fbSyncNow(); });
+addEventListener('online', () => { if (AYAS.length) fbSyncNow(); });
 
 /* ---------- Lecture ---------- */
 const BASMALA = 'بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
@@ -1693,7 +1815,7 @@ function renderRead() {
 }
 
 /* ---------- Lire : mushaf page par page (style Tarteel) ---------- */
-const MU = { rows: null, key: '', per: 1, pos: 0, first: new Map(), jump: null, fontOk: false, wc: new Map() };
+const MU = { rows: null, key: '', per: 1, pos: 0, lo: 0, hi: 0, off: {}, sf: {}, jump: null, fontOk: false };
 function tjWords(text) {
   const words = text.split(' '), sp = (S.settings.tajweed && TJ.get(text)) || [];
   let off = 0; const out = [];
@@ -1705,31 +1827,44 @@ function tjWords(text) {
   }
   return out;
 }
-function mushafBuild(W, fpx, fam) {
-  const cx = (MU.cv || (MU.cv = document.createElement('canvas'))).getContext('2d');
-  MU.wc.clear();
-  const wd = (t, k) => { const id = k + t; let v = MU.wc.get(id); if (v == null) { cx.font = `${k ? fpx * 1.1 : fpx}px ${fam}`; v = cx.measureText(t).width; MU.wc.set(id, v); } return v; };
-  const sp = wd(' ', 0), rows = [], first = new Map();
-  for (let s = 1; s <= 114; s++) {
-    first.set(s * 1000, rows.length); rows.push({ k: 'ban', s });
-    if (s !== 1 && s !== 9) rows.push({ k: 'bsm', s });
-    let line = [], sum = 0;
-    const flush = end => { if (line.length) { rows.push({ k: 'ln', s, t: line, end }); line = []; sum = 0; } };
-    for (let a = 1; a <= SURAHS[s - 1].count; a++) {
-      const ws = tjWords(aya(s, a).ar), n = `﴿${arNum(a)}﴾`;
-      const last = ws[ws.length - 1];
-      const toks = ws.map((w, i) => i < ws.length - 1 ? { h: w.h, w: wd(w.t, 0), s, a, f: i === 0, i } : { h: `${w.h}&nbsp;<span class="anum">${n}</span>`, w: wd(w.t, 0) + sp + wd(n, 1), s, a, f: i === 0, i });
-      toks.forEach(tk => {
-        const add = line.length ? sum + sp + tk.w : tk.w;
-        if (add > W && line.length) flush(false);
-        if (tk.f) first.set(s * 1000 + a, rows.length);
-        sum = line.length ? sum + sp + tk.w : tk.w; line.push(tk);
-      });
-    }
-    flush(true);
-  }
-  MU.rows = rows; MU.first = first;
+const ctxFor = font => { const c = document.createElement('canvas').getContext('2d'); c.font = font; return c; };
+// Mise en lignes sourate par sourate, seulement quand on en a besoin (ouverture immédiate) ; le HTML est fabriqué à l'affichage
+function mushafSetup(W, fpx, fam) {
+  const c0 = ctxFor(`${fpx}px ${fam}`), c1 = ctxFor(`${fpx * 1.1}px ${fam}`), wc = new Map(), nc = new Map();
+  MU.W = W; MU.rows = []; MU.off = {}; MU.sf = {}; MU.lo = MU.hi = 0;
+  MU.wd = t => { let v = wc.get(t); if (v === undefined) { v = c0.measureText(t).width; wc.set(t, v); } return v; };
+  MU.nd = n => { let v = nc.get(n); if (v === undefined) { v = c1.measureText(`﴿${arNum(n)}﴾`).width; nc.set(n, v); } return v; };
 }
+function mushafLay(s) {   // lignes d'une sourate + ligne où commence chaque verset
+  const { W, wd, nd } = MU, sp = wd(' '), rows = [{ k: 'ban', s }], first = [0];
+  if (s !== 1 && s !== 9) rows.push({ k: 'bsm', s });
+  let line = [], sum = 0;
+  const flush = end => { if (line.length) { rows.push({ k: 'ln', s, t: line, end }); line = []; sum = 0; } };
+  for (let a = 1; a <= SURAHS[s - 1].count; a++) {
+    const ws = aya(s, a).ar.split(' '), L = ws.length - 1;
+    for (let i = 0; i <= L; i++) {
+      const w = i < L ? wd(ws[i]) : wd(ws[i]) + sp + nd(a);
+      if (line.length && sum + sp + w > W) flush(false);
+      if (i === 0) first[a] = rows.length;
+      sum = line.length ? sum + sp + w : w; line.push({ s, a, i, f: i === 0, l: i === L });
+    }
+  }
+  flush(true); return { rows, first };
+}
+function mushafLoad(s) {   // repart de la sourate s si elle n'est pas déjà chargée
+  if (MU.lo && s >= MU.lo && s <= MU.hi) return;
+  const r = mushafLay(s); MU.rows = r.rows; MU.off = { [s]: 0 }; MU.sf = { [s]: r.first }; MU.lo = MU.hi = s; MU.pos = 0;
+}
+function mushafNeed(before, after) {   // charge les sourates voisines jusqu'à avoir assez de lignes autour de la page
+  while (MU.pos < before && MU.lo > 1) {
+    const s = --MU.lo, r = mushafLay(s), n = r.rows.length; MU.rows = r.rows.concat(MU.rows); MU.pos += n;
+    for (const k in MU.off) MU.off[k] += n;
+    MU.off[s] = 0; MU.sf[s] = r.first;
+  }
+  while (MU.rows.length - MU.pos < after && MU.hi < 114) { const s = ++MU.hi, r = mushafLay(s); MU.off[s] = MU.rows.length; MU.sf[s] = r.first; for (const x of r.rows) MU.rows.push(x); }
+}
+const mushafRow = (s, a) => { mushafLoad(s); return MU.off[s] + (MU.sf[s][a] || 0); };
+const mwHtml = (t, ws) => ws[t.i].h + (t.l ? `&nbsp;<span class="anum">﴿${arNum(t.a)}﴾</span>` : '');
 function renderMushaf() {
   const box = $('#readBox'), view = $('#view-read');
   view.classList.add('paged'); box.className = 'mushaf pg'; box.style.height = '';
@@ -1739,19 +1874,21 @@ function renderMushaf() {
   const H = view.clientHeight - top - 78;
   MU.per = Math.max(3, Math.floor(H / lh0));
   const lh = H / MU.per;   // étire les lignes pour remplir tout l'espace jusqu'aux boutons
-  const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6, key = [W, fpx, S.settings.tajweed ? 1 : 0].join();
-  if (key !== MU.key || !MU.rows) { mushafBuild(W, fpx, fam); MU.key = key; if (!MU.jump) MU.jump = [readS, 0]; }
+  const W = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6, key = [W, fpx].join();
+  if (key !== MU.key || !MU.rows) { mushafSetup(W, fpx, fam); MU.key = key; if (!MU.jump) MU.jump = [readS, 0]; }
   box.style.height = MU.per * lh + 'px'; box.style.setProperty('--mlh', lh + 'px');
-  if (MU.jump) { const [s, a] = MU.jump; MU.jump = null; MU.pos = MU.first.get(s * 1000 + a) ?? MU.first.get(s * 1000) ?? 0; }
+  if (MU.jump) { const [s, a] = MU.jump; MU.jump = null; MU.pos = mushafRow(s, a); }
   MU.pos = Math.max(0, Math.min(MU.rows.length - 1, MU.pos));
   mushafShow();
 }
 function mrowHtml(r) {
   if (r.k === 'ban') return `<div class="mrow ban"><div class="cadre"><b class="nr"><small>ترتيبها</small>${r.s}</b><span>سُورَةُ ${SURAHS[r.s - 1].ar}</span><b class="nl"><small>آياتها</small>${SURAHS[r.s - 1].count}</b></div></div>`;
   if (r.k === 'bsm') return `<div class="mrow bsm">${BASMALA.split(' ').map(w => `<span>${w}</span>`).join('')}</div>`;
-  return `<div class="mrow ln${r.end ? ' end' : ''}">${r.t.map(t => `<span class="mw" data-s="${t.s}" data-a="${t.a}" data-w="${t.i}">${t.h}</span>`).join('')}</div>`;
+  let k = '', ws; // mots colorés du verset en cours
+  return `<div class="mrow ln${r.end ? ' end' : ''}">${r.t.map(t => { if (k !== t.s + ':' + t.a) { k = t.s + ':' + t.a; ws = tjWords(aya(t.s, t.a).ar); } return `<span class="mw" data-s="${t.s}" data-a="${t.a}" data-w="${t.i}">${mwHtml(t, ws)}</span>`; }).join('')}</div>`;
 }
 function mushafShow() {
+  mushafNeed(0, MU.per);
   const rows = MU.rows, end = Math.min(rows.length, MU.pos + MU.per);
   let h = ''; for (let i = MU.pos; i < end; i++) h += mrowHtml(rows[i]);
   const box = $('#readBox'); box.innerHTML = h; box.classList.toggle('masked', readMask);
@@ -1763,10 +1900,10 @@ function mushafShow() {
   $$('#readBox .cadre span').forEach(e => { const max = e.parentNode.clientWidth * .29; if (e.offsetWidth > max) e.style.transform = `scale(${max / e.offsetWidth})`; });
   markRead();
 }
-function mushafTurn(d) { const p = Math.max(0, Math.min(MU.rows.length - 1, MU.pos + d * MU.per)); if (p === MU.pos) return; MU.pos = p; mushafShow(); save(); }
+function mushafTurn(d) { mushafNeed(d < 0 ? MU.per : 0, 2 * MU.per); const p = Math.max(0, Math.min(MU.rows.length - 1, MU.pos + d * MU.per)); if (p === MU.pos) return; MU.pos = p; mushafShow(); save(); }
 function mushafFollow(s, a) {
-  if (!MU.rows) return; const r = MU.first.get(s * 1000 + a); if (r == null) return;
-  if (r < MU.pos || r >= MU.pos + MU.per) { MU.pos = r; mushafShow(); }
+  if (!MU.rows) return; const fresh = s < MU.lo || s > MU.hi, r = mushafRow(s, a);
+  if (fresh || r < MU.pos || r >= MU.pos + MU.per) { MU.pos = r; mushafShow(); }
 }
 function mushafStart() {   // premier verset qui commence sur la page affichée
   for (let i = MU.pos; i < Math.min(MU.rows.length, MU.pos + MU.per); i++) { const r = MU.rows[i]; if (r.k === 'ln') { const t = r.t.find(x => x.f); if (t) return [t.s, t.a]; } }
@@ -1956,6 +2093,7 @@ function mountAd(id) {
 
 function showView(v) {
   if (mast && v !== 'revise') stopMast();
+  if (chall && v !== 'revise') { clearInterval(chall.timer); chall = null; currentCard = null; }
   if (v !== curView) { prevView = curView; curView = v; }
   barsSet(true);
   $('#topMushaf').hidden = v !== 'read';
@@ -1969,7 +2107,7 @@ function showView(v) {
   if (v === 'stats') { renderStats(); mountAd('adStats'); }
   if (v === 'settings') { renderSettings(); mountAd('adSet'); }
   if (v === 'read') renderRead();
-  if (v === 'revise') { renderModeBar(); if (!currentCard || currentCard.out || currentCard.answered || !$('#deck .card')) newCard(); }
+  if (v === 'revise') { renderHub(); renderModeBar(); if (!hubOn) if (!currentCard || currentCard.out || currentCard.answered || !$('#deck .card')) newCard(); }
 }
 $$('.tabs button, #topSet').forEach(b => b.addEventListener('click', () => showView(b.dataset.view)));
 
@@ -1979,8 +2117,13 @@ async function hashPin(pin, id) {
   try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
   catch (e) { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'x' + h; }
 }
+async function makeAccount(name, pin, mine) {
+  const all = accounts(), id = Date.now().toString(36);
+  all.push({ id, name, key: all.some(a => a.key === 'coranRevision_v1') || all.some(a => a.id !== 'embed') ? 'coranRevision_v1_' + id : 'coranRevision_v1', pin: await hashPin(pin, id), cl: clFor(name, pin), mine });
+  localStorage.setItem(ACC_KEY, JSON.stringify(all)); localStorage.setItem(SES_KEY, id); location.reload();
+}
 function showAuth(mode, sel) {
-  const accs = accounts(); mode = mode || (accs.length ? 'pick' : 'new');
+  const accs = accounts().filter(a => a.id !== 'embed'); mode = mode || (accs.length ? 'pick' : 'new');
   let box = $('#auth'); if (!box) { box = document.createElement('div'); box.id = 'auth'; document.body.appendChild(box); }
   const pinField = `<label>Code rapide (4 chiffres)<input id="auPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off"></label>`;
   let inner;
@@ -1989,6 +2132,8 @@ function showAuth(mode, sel) {
     <button class="btn gold" data-aucreate>Créer mon compte</button>${accs.length ? `<button class="btn light" data-aupick>Retour</button>` : ''}`;
   else if (mode === 'login') { const a = accs.find(x => x.id === sel); inner = `<p>Bonjour ${esc(a ? a.name : '')}</p>${pinField}<div class="auerr" id="auErr"></div>
     <button class="btn gold" data-aulogin="${esc(sel)}">Se connecter</button><button class="btn light" data-aupick>Retour</button>`; }
+  else if (mode === 'found') inner = `<p>Un compte « ${esc(sel.name)} » avec ce code existe déjà en ligne : ${sel.n} carte${sel.n > 1 ? 's' : ''} faite${sel.n > 1 ? 's' : ''}, ${sel.sel} sourate${sel.sel > 1 ? 's' : ''}. C’est toi ?</p>
+    <button class="btn gold" data-aumine>Oui, je le reprends</button><button class="btn light" data-aunot>Non, choisir un autre code</button>`;
   else inner = `<p>Qui es-tu ?</p><div class="aulist">${accs.map(a => `<button class="btn light" data-auacc="${esc(a.id)}">${esc(a.name)}</button>`).join('')}</div><button class="btn gold" data-aunew>Nouveau compte</button>`;
   box.innerHTML = `<div class="authcard"><h1>Muraja'a <small>مراجعة</small></h1>${inner}</div>`;
   const f = $('#auName') || $('#auPin'); if (f) setTimeout(() => f.focus(), 100);
@@ -2003,14 +2148,17 @@ function showAuth(mode, sel) {
       if (!name) return err('Écris ton prénom.');
       if (!/^\d{4}$/.test(pin)) return err('Le code doit faire 4 chiffres.');
       if (accs.some(a => a.name.toLowerCase() === name.toLowerCase())) return err('Ce prénom existe déjà.');
-      const id = Date.now().toString(36);
-      accs.push({ id, name, key: accs.length ? 'coranRevision_v1_' + id : 'coranRevision_v1', pin: await hashPin(pin, id), cl: clFor(name, pin) });
-      localStorage.setItem(ACC_KEY, JSON.stringify(accs)); localStorage.setItem(SES_KEY, id); location.reload();
+      b.disabled = true; b.textContent = 'Vérification…';
+      const ex = await fbProbe(clFor(name, pin));
+      if (ex) return showAuth('found', { name, pin, ...ex });
+      return makeAccount(name, pin, 0);
     }
+    if (b.hasAttribute('data-aumine')) return makeAccount(sel.name, sel.pin, 1);
+    if (b.hasAttribute('data-aunot')) { showAuth('new'); $('#auName').value = sel.name; $('#auErr').textContent = 'Choisis un autre code.'; return; }
     if (b.dataset.aulogin) {
       const a = accs.find(x => x.id === b.dataset.aulogin), pin = $('#auPin').value.trim();
       if (!a || await hashPin(pin, a.id) !== a.pin) { $('#auPin').value = ''; return err('Code incorrect.'); }
-      if (!a.cl) { a.cl = clFor(a.name, pin); localStorage.setItem(ACC_KEY, JSON.stringify(accs)); }
+      if (!a.cl && a.cl !== '') { const all = accounts(); all.find(x => x.id === a.id).cl = clFor(a.name, pin); localStorage.setItem(ACC_KEY, JSON.stringify(all)); }
       localStorage.setItem(SES_KEY, a.id); location.reload();
     }
   };
@@ -2043,8 +2191,7 @@ async function staleVersion() {
   buildPool();
   $('#loading').remove();
   renderModeBar();
-  if (S.selected.length) newCard(); else showView('surahs');
-  showOpening();
+  if (JEUX) showView('revise'); else { if (S.selected.length) newCard(); else showView('surahs'); showOpening(); }
   setTimeout(() => {
     if (streak() > 0 && !S.days[today()] && new Date().getHours() >= 17) toast(`Ta série de ${streak()} jour${streak() > 1 ? 's' : ''} est en jeu : fais quelques cartes !`);
     else if (S.total.n > 50 && (!S.lastBackup || (Date.now() - new Date(S.lastBackup)) > 14 * 864e5)) toast('Pense à sauvegarder ta progression (Réglages → Sauvegarde)');

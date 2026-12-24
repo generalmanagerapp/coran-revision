@@ -1,7 +1,21 @@
 {
-  "version": "2.33.0",
-  "date": "2026-12-18",
+  "version": "2.34.0",
+  "date": "2026-12-24",
   "changelog": [
+    {
+      "version": "2.34.0",
+      "date": "2026-12-24",
+      "notes": [
+        "Ouverture du mushaf environ 10 fois plus rapide",
+        "28 sourates médinoises corrigées (toutes étaient notées mecquoises)",
+        "Parcours : l'étape Réciter compte tes réponses",
+        "Synchro : deux téléphones fusionnent leur progression au lieu de s'écraser",
+        "Même prénom + même code : l'appli demande si c'est toi",
+        "Suppression du compte (téléphone et en ligne) dans Réglages → Compte",
+        "Confidentialité : usage du micro expliqué",
+        "Corrections : Maîtrise, Défi 60 s, choix des exercices, sauvegarde, L'intrus, version intégrée hors ligne"
+      ]
+    },
     {
       "version": "2.33.0",
       "date": "2026-12-22",

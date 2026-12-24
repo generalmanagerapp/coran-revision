@@ -1,7 +1,7 @@
 const AUDIO = 'murajaa-audio';
-const CACHE = 'coran-revision-v2.33.0';
-const SHELL = ['./', 'index.html', 'ads-config.js?v=2.33.0', 'privacy.html', 'style.css?v=2.33.0', 'app.js?v=2.33.0', 'manifest.webmanifest', 'data/quran.json', 'data/tajweed.json', 'data/hadiths.json', 'data/words.json', 'data/gloss-fr.json', 'icons/icon.svg', 'img/cadre-fin.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/og-image.png', 'icons/logo-mark.svg', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'fonts/amiri-quran-arabic-400-normal.woff2', 'fonts/uthmanic-hafs.woff2?v=2.33.0'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+const CACHE = 'coran-revision-v2.34.0';
+const SHELL = ['./', 'index.html', 'ads-config.js?v=2.34.0', 'privacy.html', 'style.css?v=2.34.0', 'app.js?v=2.34.0', 'manifest.webmanifest', 'data/quran.json', 'data/tajweed.json', 'data/hadiths.json', 'data/words.json', 'data/gloss-fr.json', 'icons/icon.svg', 'img/cadre-fin.png', 'fonts/figtree.woff2', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/og-image.png', 'icons/logo-mark.svg', 'icons/favicon-32.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'fonts/amiri-quran-arabic-400-normal.woff2', 'fonts/uthmanic-hafs.woff2?v=2.34.0'];
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('coran-revision-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
@@ -11,10 +11,10 @@ self.addEventListener('fetch', e => {
   if (u.hostname === 'everyayah.com') { e.respondWith(audioResp(e.request)); return; } // audio : cache si téléchargé, sinon réseau
   if (u.origin === location.origin && !u.pathname.endsWith('.json')) {
     // app : réseau d'abord (mises à jour), cache en secours
-    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request)));
-  } else {
-    // données + polices : cache d'abord
-    e.respondWith(caches.match(e.request).then(m => m || fetch(e.request).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); return r; })));
+    e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: e.request.mode === 'navigate' })));
+  } else if (u.origin === location.origin || /^(fonts\.(googleapis|gstatic)\.com|www\.gstatic\.com)$/.test(u.hostname)) {
+    // données + polices : cache d'abord (la synchro Firestore n'est jamais mise en cache)
+    e.respondWith(caches.match(e.request).then(m => m || fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(CACHE).then(c => c.put(e.request, cp)); } return r; })));
   }
 });
 
