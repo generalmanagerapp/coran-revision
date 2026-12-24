@@ -1,7 +1,17 @@
 {
-  "version": "2.34.0",
+  "version": "2.35.0",
   "date": "2026-12-24",
   "changelog": [
+    {
+      "version": "2.35.0",
+      "date": "2026-12-24",
+      "notes": [
+        "Mot par mot revérifié : environ 1 800 mots corrigés (conjugaisons, noms pris pour des verbes, mots à double sens)",
+        "10 versets qui n'avaient pas de mot par mot sont complétés",
+        "Al-Baqarah 72 : un mot affiché en deux morceaux est recollé",
+        "Espace Jeux pour une appli partenaire (?embed=1&jeux=1), à valider"
+      ]
+    },
     {
       "version": "2.34.0",
       "date": "2026-12-24",
